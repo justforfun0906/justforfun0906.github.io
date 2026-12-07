@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SimSplat: Decoupled Volumetric Carving &amp; Mesh-Anchored 3DGS for Real2Sim Humanoid RL</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand"><span class="brand-dot"></span>SimSplat</a>
+      <div class="nav-links">
+        <a href="#overview">Method</a>
+        <a href="#humanoid-demos">Humanoid Demos</a>
+        <a href="#flythroughs">3DGS Flythroughs</a>
+        <a href="#comparisons">Comparisons</a>
+        <a href="#benchmarks">Benchmarks</a>
+        <a href="#bibtex">BibTeX</a>
+        <a href="https://github.com/justforfun0906/SimSplat" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </nav>
+
+  <header id="top" class="hero">
+    <div class="container">
+      <div class="hero-badge-row">
+        <span class="pill-tag">Real-to-Sim Humanoid RL</span>
+        <span class="pill-tag blue">3D Gaussian Splatting + 2 cm Carved TSDF</span>
+        <span class="pill-tag">NVIDIA Isaac Lab E2E Verified</span>
+      </div>
+      <h1 class="hero-title">
+        <span>SimSplat</span>: Decoupled Volumetric Free-Space Carving &amp; Mesh-Anchored 3DGS for Humanoid RL
+      </h1>
+      <p class="hero-subtitle">
+        Converting raw ScanNet++ and iPhone LiDAR captures into photorealistic, collision-faithful simulation environments in ~4.88 minutes per scene — streaming 559–1,284 FPS egocentric RGB directly into Unitree G1 29-DoF PPO policies.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://github.com/justforfun0906/SimSplat" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub Code
+        </a>
+        <a class="btn" href="https://github.com/justforfun0906/SimSplat/blob/main/docs/academic_paper.md" target="_blank" rel="noopener">Technical Paper</a>
+        <a class="btn" href="https://github.com/justforfun0906/SimSplat/blob/main/docs/reports/step6_isaaclab_e2e_integration.md" target="_blank" rel="noopener">Isaac Lab E2E Report</a>
+        <a class="btn" href="#bibtex">BibTeX</a>
+      </div>
+
+      <div class="hero-showcase">
+        <div class="hero-video-tabs">
+          <button class="tab-btn active" data-hero-src="assets/videos/demo_g1_5f99900f09.mp4" data-hero-cap="Unitree G1 29-DoF navigating an 8.3 m route inside ScanNet++ 5f99900f09 with synchronized live 3DGS Chest Camera & 2 cm PhysX NavMap.">
+            Unitree G1 in ScanNet++ 5f99900f09
+          </button>
+          <button class="tab-btn" data-hero-src="assets/videos/demo_g1_mushroom_honka.mp4" data-hero-cap="Zero-tuning generalization: Unitree G1 29-DoF navigating MuSHRoom honka (iPhone LiDAR capture) at 40/40 closed-loop success.">
+            Zero-Tuning MuSHRoom honka
+          </button>
+          <button class="tab-btn" data-hero-src="assets/videos/render_3db0a1c8f3_wipe.mp4" data-hero-cap="Pixel-aligned split wipe on ScanNet++ 3db0a1c8f3: photorealistic 3DGS RGB (2,002 FPS) <-> 2 cm Carved Collision Mesh (0.14 m^2 holes vs 3.46 m^2 OMeGa).">
+            3DGS &harr; Collision Mesh Wipe (3db0a1c8f3)
+          </button>
+        </div>
+        <video id="hero-video" class="video-frame" autoplay muted loop playsinline controls preload="metadata" poster="assets/images/demo_g1_5f99900f09.jpg">
+          <source src="assets/videos/demo_g1_5f99900f09.mp4" type="video/mp4" />
+        </video>
+        <p id="hero-caption" class="hero-caption">
+          Unitree G1 29-DoF navigating an 8.3 m route inside ScanNet++ 5f99900f09 with synchronized live 3DGS Chest Camera &amp; 2 cm PhysX NavMap.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <div class="container kpi-section">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-value">93.6%</div>
+        <div class="kpi-label">Closed-Loop PhysX Success</div>
+        <div class="kpi-sub">37.43 / 40 across 14 observed scenes (88.7% all-15)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-value blue">1,284 FPS</div>
+        <div class="kpi-label">RTX 5090 Batch-16 3DGS</div>
+        <div class="kpi-sub">559–579 FPS live inside Isaac Lab PPO (90.1% ceiling)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-value">4.88 min</div>
+        <div class="kpi-label">End-to-End Scene Build</div>
+        <div class="kpi-sub">A1 (10.7s) + A2 (4.3s) + A3 (278s) vs 1–5h prior art</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-value blue">86.2%</div>
+        <div class="kpi-label">Zero-Shot RL Transfer</div>
+        <div class="kpi-sub">Doubles baseline policy transfer (34.5 vs 14.0–20.8 / 40)</div>
+      </div>
+    </div>
+  </div>
+
+  <section id="overview" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Decoupled Real2Sim Architecture</h2>
+        <p>Why joint mesh-splat deformation tears holes and why post-hoc mesh patching fails across datasets.</p>
+      </div>
+      <div class="card abstract-box">
+        <p>
+          Prior Real2Sim methods either deform unstructured tetrahedral meshes via photometric gradients (tearing large holes across low-texture floors and slowing batched rendering to ~154 FPS) or apply fragile post-hoc cleanup heuristics to noisy TSDF volumes. <strong>SimSplat</strong> separates discrete volumetric physics from continuous radiance appearance: Stage A1 purifies input depth priors via nearest-neighbor undistortion, an affine planar-invariant 2nd-order disparity Laplacian filter, and Tukey biweight IRLS multi-view scale alignment; Stage A2 fuses cleaned depth into a 2 cm GPU <code>VoxelBlockGrid</code> with inverse-variance (<code>1/z²</code>) ray free-space carving; Stage A3 initializes 350k oriented Gaussians on the resulting manifold with surface anchoring and train-time canonical exposure disentanglement; and Stage B streams live egocentric 3DGS frames into NVIDIA Isaac Lab alongside ground-truth PhysX mesh collisions with zero external <code>plyfile</code> dependency.
+        </p>
+
+        <div class="stage-grid">
+          <div class="stage-card">
+            <span class="stage-num">Stage A1</span>
+            <h3>Disparity-Laplacian &amp; IRLS</h3>
+            <p>Nearest-neighbor undistortion, planar-invariant <code>0.04</code> disparity Laplacian edge pruning, covisible Tukey IRLS alignment, and multi-view free-space checks.</p>
+          </div>
+          <div class="stage-card">
+            <span class="stage-num">Stage A2</span>
+            <h3>1/z² Carved 2 cm TSDF</h3>
+            <p>GPU <code>VoxelBlockGrid</code> integration + multi-view ray carving + <code>0.0</code> extraction threshold to preserve peripheral corners, 2 mm weld, and speck removal.</p>
+          </div>
+          <div class="stage-card">
+            <span class="stage-num">Stage A3</span>
+            <h3>Mesh-Anchored 3DGS</h3>
+            <p>350k area-sampled oriented splats, train-time log-gain exposure layer (discarded at export), 1.5 cm hinge anchor, <code>.ply</code> + Omniverse <code>ParticleField</code> USD.</p>
+          </div>
+          <div class="stage-card">
+            <span class="stage-num">Stage B</span>
+            <h3>Isaac Lab Visual RL</h3>
+            <p>Zero-dependency NumPy PLY loader + shared GPU <code>SimSplat3DGSRenderer</code> feeding frozen DINOv3 ViT-S/16 inside Unitree G1 29-DoF PPO training.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="media-card" style="margin-top: 26px;">
+        <img class="zoomable" src="assets/images/teaser_banner.jpg" alt="SimSplat 4-panel overview teaser" />
+        <div class="media-body">
+          <h3>End-to-End SimSplat Overview (Click any figure to enlarge)</h3>
+          <p>Top: Live Unitree G1 29-DoF kinematic replay inside photorealistic ScanNet++ and MuSHRoom 3DGS scenes with synchronized chest camera &amp; 2 cm PhysX navmap. Bottom: Pixel-aligned 3DGS↔Mesh registration and top-down proof of floor hole elimination.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="humanoid-demos" class="section alt">
+    <div class="container">
+      <div class="section-header">
+        <h2>Unitree G1 29-DoF Humanoid Navigation &amp; Active PPO Vision</h2>
+        <p>Recorded physical humanoid trajectories inside SimSplat collision meshes composited with live 3DGS room &amp; chest-camera rendering.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="media-card">
+          <video controls muted loop playsinline preload="metadata" poster="assets/images/demo_g1_5f99900f09.jpg">
+            <source src="assets/videos/demo_g1_5f99900f09.mp4" type="video/mp4" />
+          </video>
+          <div class="media-body">
+            <h3>ScanNet++ 5f99900f09 (8.3 m Route)</h3>
+            <p>Monocular DA3 prior · P2 40/40 · Live synchronized 3DGS chest PiP and 2 cm PhysX trajectory map.</p>
+          </div>
+        </div>
+
+        <div class="media-card">
+          <video controls muted loop playsinline preload="metadata" poster="assets/images/demo_g1_9071e139d9.jpg">
+            <source src="assets/videos/demo_g1_9071e139d9.mp4" type="video/mp4" />
+          </video>
+          <div class="media-body">
+            <h3>ScanNet++ 9071e139d9 (6.7 m Route)</h3>
+            <p>Monocular DA3 prior · Zero-shot P3 40/40 · Navigating cluttered lounge furniture with zero false free space falls.</p>
+          </div>
+        </div>
+
+        <div class="media-card">
+          <video controls muted loop playsinline preload="metadata" poster="assets/images/demo_g1_mushroom_honka.jpg">
+            <source src="assets/videos/demo_g1_mushroom_honka.mp4" type="video/mp4" />
+          </video>
+          <div class="media-body">
+            <h3>MuSHRoom honka (7.0 m Route)</h3>
+            <p>Zero-tuning iPhone LiDAR capture · P2 40/40 (vs 2/40 Raw baseline) · Upright chest-camera alignment verified.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top: 26px;">
+        <div class="media-card">
+          <img class="zoomable" src="assets/images/ego_rgb_5f99900f09.png" alt="Live 16-env Unitree G1 egocentric 3DGS views in ScanNet++ 5f99900f09" />
+          <div class="media-body">
+            <h3>Live 16-Env Isaac Lab PPO Egocentric Grid (ScanNet++ 5f99900f09)</h3>
+            <p>Captured during active PPO training: 559.31 FPS in-loop 3DGS rendering, 6.81 ms DINOv3 encoding, 1,757 MiB GPU memory, 50.39 PPO steps/s (90.1% of blind height_scan ceiling).</p>
+          </div>
+        </div>
+        <div class="media-card">
+          <img class="zoomable" src="assets/images/ego_rgb_mushroom_honka.png" alt="Live Unitree G1 egocentric 3DGS views in MuSHRoom honka" />
+          <div class="media-body">
+            <h3>Live Isaac Lab PPO Egocentric Grid (MuSHRoom honka)</h3>
+            <p>Cross-dataset iPhone LiDAR scene trained directly in Isaac Lab without hyperparameter tuning: 579.09 FPS 3DGS rendering, 4.00 ms DINOv3 encoding, 885 MiB GPU memory.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="flythroughs" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Interactive 3DGS &harr; Aligned Collision Mesh Flythroughs</h2>
+        <p>Smooth Sinusoidal Split-Wipe comparing Photorealistic SimSplat 3DGS RGB against 2 cm Carved Collision Mesh Surface Normals.</p>
+      </div>
+
+      <div class="light-tabs">
+        <button class="light-tab-btn active"
+          data-wipe-src="assets/videos/render_5f99900f09_wipe.mp4"
+          data-wipe-title="ScanNet++ 5f99900f09 (Monocular DA3)"
+          data-wipe-desc="4.88 min end-to-end build | Closed-loop P2 Nav 40/40 | Zero-shot P3 39/40 | 1,259 FPS (Batch-16 RTX 5090) | 1.08 cm Test GMAE">
+          ScanNet++ 5f99900f09
+        </button>
+        <button class="light-tab-btn"
+          data-wipe-src="assets/videos/render_3db0a1c8f3_wipe.mp4"
+          data-wipe-title="ScanNet++ 3db0a1c8f3 (PromptDA)"
+          data-wipe-desc="0.14 m² floor holes (vs 3.46 m² OMeGa Clean-Init) | P2 Nav 38/40 | 2,002 FPS (Batch-16) | 3.44 cm Chamfer Distance">
+          ScanNet++ 3db0a1c8f3
+        </button>
+        <button class="light-tab-btn"
+          data-wipe-src="assets/videos/render_c5439f4607_wipe.mp4"
+          data-wipe-title="ScanNet++ c5439f4607 (Monocular DA3)"
+          data-wipe-desc="PSNR 25.77 dB (26.48 dB exposure-aligned) | SSIM 0.897 | LPIPS 0.144 | Closed-loop P2 Nav 40/40">
+          ScanNet++ c5439f4607
+        </button>
+        <button class="light-tab-btn"
+          data-wipe-src="assets/videos/render_mushroom_honka_wipe.mp4"
+          data-wipe-title="MuSHRoom honka (iPhone LiDAR, Zero Tuning)"
+          data-wipe-desc="Closed-loop P2 Nav 40/40 (vs 2/40 Raw baseline) | Zero-shot P3 27/40 | 0.00% False Free Space | 1,461 FPS (Batch-16)">
+          MuSHRoom honka
+        </button>
+        <button class="light-tab-btn"
+          data-wipe-src="assets/videos/render_mushroom_classroom_wipe.mp4"
+          data-wipe-title="MuSHRoom classroom (62 m² Hall, iPhone LiDAR)"
+          data-wipe-desc="Closed-loop P2 Nav 36/40 (vs 0/40 Raw/Denoised) | Zero-shot P3 31/40 | 5.68 cm Chamfer (best of all methods) | 1,560 FPS">
+          MuSHRoom classroom
+        </button>
+      </div>
+
+      <div class="media-card" style="max-width: 980px; margin: 0 auto;">
+        <video id="wipe-video" class="video-frame" autoplay muted loop playsinline controls preload="metadata">
+          <source src="assets/videos/render_5f99900f09_wipe.mp4" type="video/mp4" />
+        </video>
+        <div class="media-body">
+          <h3 id="wipe-title">ScanNet++ 5f99900f09 (Monocular DA3)</h3>
+          <p id="wipe-desc">4.88 min end-to-end build | Closed-loop P2 Nav 40/40 | Zero-shot P3 39/40 | 1,259 FPS (Batch-16 RTX 5090) | 1.08 cm Test GMAE</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="comparisons" class="section alt">
+    <div class="container">
+      <div class="section-header">
+        <h2>Qualitative &amp; Collision Mesh Failure Comparisons</h2>
+        <p>Visualizing why decoupled volumetric carving + surface-anchored 3DGS outperforms coupled deformation and heuristic patching.</p>
+      </div>
+
+      <div class="light-tabs">
+        <button class="light-tab-btn active" data-qual-tab="baselines">Baselines Side-by-Side (5f99900f09)</button>
+        <button class="light-tab-btn" data-qual-tab="holes">Floor Tearing vs. 1/z² Carving (3db0a1c8f3)</button>
+        <button class="light-tab-btn" data-qual-tab="scannetpp">ScanNet++ Alignment Gallery</button>
+        <button class="light-tab-btn" data-qual-tab="mushroom">MuSHRoom Zero-Tuning Gallery</button>
+      </div>
+
+      <div class="media-card" data-qual-panel="baselines">
+        <img class="zoomable" src="assets/images/visual_comparison_baselines.jpg" alt="Side-by-side comparison across OMeGa Raw, 2DGS Raw, Fix-2DGS, and SimSplat Ours" />
+        <div class="media-body">
+          <h3>RGB Fidelity &amp; Geometry Alignment Error (ScanNet++ 5f99900f09)</h3>
+          <p>Top: Rendered RGB against Ground Truth. Bottom: Alignment depth error against target collision mesh (0–10 cm, dark blue &lt; 2 cm). SimSplat eliminates both OMeGa's wall/plaster floaters and 2DGS Raw's fog while running 2–8× faster (1,259 FPS).</p>
+        </div>
+      </div>
+
+      <div class="media-card panel-hidden" data-qual-panel="holes">
+        <img class="zoomable" src="assets/images/collision_carving_ablation.jpg" alt="Top-down collision mesh comparison between OMeGa Clean-Init and SimSplat-PDA" />
+        <div class="media-body">
+          <h3>Root-Cause Ablation: Joint Mesh Optimization Tears Clean Floors (ScanNet++ 3db0a1c8f3)</h3>
+          <p>Even when initialized on a clean 34/40 TSDF collision mesh, running joint photometric-geometric deformation (OMeGa Clean-Init, 71.4 min) tears 3.46 m² of floor holes and drops P2 success to 6/40. Decoupled SimSplat-PDA keeps floors intact (0.14 m² holes, 38/40 P2, 4.2 min).</p>
+        </div>
+      </div>
+
+      <div class="media-card panel-hidden" data-qual-panel="scannetpp">
+        <img class="zoomable" src="assets/images/visual_gallery_scannetpp.jpg" alt="ScanNet++ 3-scene alignment gallery" />
+        <div class="media-body">
+          <h3>ScanNet++ Held-Out Renders, Alignment Error &amp; 2 cm Collision Normals</h3>
+          <p>Across all 15 ScanNet++ scenes, SimSplat achieves 22.84 dB raw / 24.27 dB exposure-aligned PSNR, 1.34 cm median test GMAE, 2.12 cm direct 3D splat-to-mesh distance, and 99.9994% XY overlap across native Omniverse ParticleField USD assets.</p>
+        </div>
+      </div>
+
+      <div class="media-card panel-hidden" data-qual-panel="mushroom">
+        <img class="zoomable" src="assets/images/visual_gallery_mushroom.jpg" alt="MuSHRoom zero-tuning smartphone reconstruction gallery" />
+        <div class="media-body">
+          <h3>MuSHRoom Zero-Tuning Smartphone LiDAR Generalization (honka &amp; classroom)</h3>
+          <p>With nearest-neighbor intrinsics canonicalization and identical hyperparameters, SimSplat turns 0–5/40 baseline collisions into 40/40 (honka) and 36/40 (classroom) closed-loop P2 success, while rendering at 1,461–1,560 FPS.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="benchmarks" class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Quantitative Results &amp; Comparison Charts</h2>
+        <p>Full 15-scene paired statistics (10,000-resample bootstrap 95% CIs &amp; two-sided Wilcoxon tests), zero-shot RL transfer, and live Isaac Lab throughput.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="media-card">
+          <img class="zoomable" src="assets/images/chart_scannetpp_collision.png" alt="ScanNet++ 15-scene closed-loop collision and geometry chart" />
+          <div class="media-body">
+            <h3>ScanNet++ 15-Scene Collision &amp; Fall-Safety Benchmark</h3>
+            <p>Statistically significant improvements over TSDF-DA3, heuristic TSDF-Simple, Ref-PDA, d523, and raw LiDAR with 4× lower false free space (0.50% vs 1.99%).</p>
+          </div>
+        </div>
+        <div class="media-card">
+          <img class="zoomable" src="assets/images/chart_root_cause_pareto.png" alt="Root-cause floor tearing proof and speed-collision Pareto frontier chart" />
+          <div class="media-body">
+            <h3>Root-Cause Floor Tearing &amp; Speed-Quality Pareto Frontier</h3>
+            <p>SimSplat dominates the top-right Pareto corner: 95–100% P2 success at 1,259–2,002 FPS (Batch-16) and &lt; 5 min build time.</p>
+          </div>
+        </div>
+        <div class="media-card">
+          <img class="zoomable" src="assets/images/chart_p3_and_mushroom.png" alt="Zero-shot P3 RL transfer and MuSHRoom generalization chart" />
+          <div class="media-body">
+            <h3>Zero-Shot Height-Scan RL Transfer (P3) &amp; MuSHRoom Generalization</h3>
+            <p>Frozen RL policies double zero-shot success on SimSplat (86.2% vs 37.1% TSDF-DA3) and generalize cleanly to handheld iPhone LiDAR rooms.</p>
+          </div>
+        </div>
+        <div class="media-card">
+          <img class="zoomable" src="assets/images/chart_isaaclab_throughput.png" alt="Live Isaac Lab PPO throughput and synthetic expected-depth bias proof chart" />
+          <div class="media-body">
+            <h3>Live Isaac Lab PPO Throughput &amp; Expected-Depth Proof</h3>
+            <p>Visual 3DGS + DINOv3 reaches 90.1% of blind height_scan speed (50.39 vs 55.91 steps/s); synthetic 500k-disk proof isolates the -5.13 cm grazing depth bias.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Paired Comparison (Ours vs. Baseline)</th>
+              <th>Matched Scenes</th>
+              <th>P2 Success (/40)</th>
+              <th>Mean Diff [95% CI]</th>
+              <th>Wilcoxon <em>p</em></th>
+              <th>Chamfer (cm)</th>
+              <th>F-Score@5cm</th>
+              <th>False Free (%)</th>
+              <th>Floor <em>fh95</em> (cm)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight">
+              <td>SimSplat-PDA vs. TSDF-DA3</td>
+              <td>14 (excl. <code>ac48</code>)</td>
+              <td><strong>37.43</strong> vs 32.36</td>
+              <td>+5.07 [+1.64, +9.43]</td>
+              <td><strong>0.0177</strong></td>
+              <td><strong>11.7</strong> vs 14.7</td>
+              <td><strong>76.7%</strong> vs 71.9%</td>
+              <td>0.54% vs 0.20%</td>
+              <td><strong>2.22</strong> vs 3.06</td>
+            </tr>
+            <tr class="highlight">
+              <td>SimSplat-DA3 vs. TSDF-DA3</td>
+              <td>14 (excl. <code>ac48</code>)</td>
+              <td><strong>37.43</strong> vs 32.36</td>
+              <td>+5.07 [+1.93, +8.86]</td>
+              <td><strong>0.0180</strong></td>
+              <td><strong>12.4</strong> vs 14.7</td>
+              <td><strong>76.7%</strong> vs 71.9%</td>
+              <td>0.72% vs 0.20%</td>
+              <td><strong>2.64</strong> vs 3.06</td>
+            </tr>
+            <tr>
+              <td>SimSplat-PDA vs. TSDF Simple</td>
+              <td>15 (All)</td>
+              <td><strong>35.47</strong> vs 29.20</td>
+              <td>+6.27 [+2.67, +10.67]</td>
+              <td><strong>0.00459</strong></td>
+              <td><strong>12.6</strong> vs 28.6</td>
+              <td><strong>75.5%</strong> vs 59.7%</td>
+              <td><strong>0.50%</strong> vs 1.99%</td>
+              <td><strong>2.26</strong> vs 3.08</td>
+            </tr>
+            <tr>
+              <td>SimSplat-PDA vs. TSDF Ref-PDA</td>
+              <td>15 (All)</td>
+              <td><strong>35.47</strong> vs 24.47</td>
+              <td>+11.00 [+6.00, +16.20]</td>
+              <td><strong>0.00136</strong></td>
+              <td><strong>12.6</strong> vs 16.5</td>
+              <td><strong>75.5%</strong> vs 68.9%</td>
+              <td>0.50% vs 0.13%</td>
+              <td>2.26 vs 2.15</td>
+            </tr>
+            <tr>
+              <td>SimSplat-PDA vs. TSDF d523</td>
+              <td>15 (All)</td>
+              <td><strong>35.47</strong> vs 19.93</td>
+              <td>+15.53 [+8.87, +22.53]</td>
+              <td><strong>0.00098</strong></td>
+              <td><strong>12.6</strong> vs 19.2</td>
+              <td><strong>75.5%</strong> vs 66.4%</td>
+              <td>0.50% vs 0.09%</td>
+              <td><strong>2.26</strong> vs 2.70</td>
+            </tr>
+            <tr>
+              <td>SimSplat-PDA vs. TSDF LiDAR</td>
+              <td>15 (All)</td>
+              <td><strong>35.47</strong> vs 18.20</td>
+              <td>+17.27 [+10.93, +23.73]</td>
+              <td><strong>0.00146</strong></td>
+              <td><strong>13.7</strong> vs 17.4</td>
+              <td><strong>74.3%</strong> vs 67.9%</td>
+              <td>0.50% vs 0.06%</td>
+              <td><strong>2.26</strong> vs 3.65</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section id="bibtex" class="section alt">
+    <div class="container">
+      <div class="section-header">
+        <h2>Citation &amp; Open-Source Repository</h2>
+        <p>Full code, Isaac Lab runner, unit tests, configuration files, and reproducible evaluation scripts are open-sourced under the MIT License.</p>
+      </div>
+      <div class="bib-wrap">
+        <button id="copy-bibtex-btn" class="copy-btn">Copy BibTeX</button>
+        <pre id="bibtex-code">@misc{simsplat2026,
+  title  = {SimSplat: Decoupled Volumetric Free-Space Carving and Mesh-Anchored 3D Gaussian Splatting for Real-to-Sim Humanoid Reinforcement Learning},
+  author = {SimSplat Contributors},
+  year   = {2026},
+  url    = {https://github.com/justforfun0906/SimSplat},
+  note   = {Project Page: https://justforfun0906.github.io/SimSplat/}
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <p><strong>SimSplat</strong> · Built for Fast, Physically Faithful Real-to-Sim Humanoid Reinforcement Learning · <a href="https://github.com/justforfun0906/SimSplat" target="_blank" rel="noopener">GitHub Repository</a></p>
+    </div>
+  </footer>
+
+  <div id="img-modal" class="modal panel-hidden" role="dialog" aria-modal="true">
+    <button id="img-modal-close" class="modal-close" aria-label="Close image preview">&times;</button>
+    <img id="img-modal-target" src="" alt="Enlarged figure preview" />
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
