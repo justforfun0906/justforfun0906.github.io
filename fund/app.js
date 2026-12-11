@@ -3,12 +3,15 @@
 // Every string from the data goes in through textContent: agent text and names are data, never markup.
 
 const DATA_URL = "data/live.json";
+const BACKTEST_URL = "data/backtest.json";
 const POLL_MS = 60_000;
 const STALE_MIN = 25;
 const SLEEVE_COLOR = { core: "var(--s1)", satellite: "var(--s2)", defensive: "var(--s3)", "?": "var(--unk)", cash: "var(--cash)" };
 const PHASE = { open: "盤中", closed: "已收盤", pre: "盤前" };
 
 let D = null;
+let BT = null;
+let activeTab = location.hash === "#backtest" ? "backtest" : "live";
 let sortKey = "weight", sortDir = -1, group = "overview";
 const opened = new Set();
 
@@ -532,6 +535,112 @@ function renderAfter() {
       h("td", { class: "n" }, signed(r.shares_after - r.shares_before, (x) => F0.format(Math.abs(x))))))));
 }
 
+function setTab(tab) {
+  activeTab = tab === "backtest" ? "backtest" : "live";
+  $("pane-live").hidden = activeTab !== "live";
+  $("pane-backtest").hidden = activeTab !== "backtest";
+  for (const btn of document.querySelectorAll("#main-tabs .nav-tab")) {
+    btn.setAttribute("aria-selected", String(btn.dataset.tab === activeTab));
+  }
+  if (activeTab === "backtest") {
+    if (location.hash !== "#backtest") history.replaceState(null, "", "#backtest");
+    if (BT) renderBacktest(); else loadBacktest();
+  } else {
+    if (location.hash === "#backtest") history.replaceState(null, "", location.pathname + location.search);
+    if (D) { renderHero(); renderCurve(); renderGauges(); }
+  }
+}
+
+function renderBacktest() {
+  const empty = $("bt-empty"), body = $("bt-body");
+  if (!BT || !(BT.curve || []).length) {
+    empty.hidden = false; body.hidden = true;
+    $("bt-period").textContent = "";
+    $("bt-updated").textContent = "";
+    return;
+  }
+  empty.hidden = true; body.hidden = false;
+  const M = BT.metrics || {}, C = BT.curve || [], R = BT.rebalances || [];
+  $("bt-period").textContent = `${M.start_date || C[0].date} ～ ${M.end_date || C[C.length - 1].date}（${M.n_trading_days || C.length} 交易日 / ${M.n_rebalances || R.length} 次週再平衡）`;
+  $("bt-updated").textContent = BT.generated_at ? `產生於 ${BT.generated_at.slice(0, 16).replace("T", " ")}` : "";
+
+  const tile = (label, val, sub, cls = "") => h("div", { class: "tile" },
+    h("div", { class: "label" }, label),
+    h("div", { class: "v num " + cls }, val),
+    sub ? h("div", { class: "muted small" }, sub) : null);
+  const tr = ok(M.total_return_pct) ? M.total_return_pct / 100 : null;
+  const txr = ok(M.taiex_return_pct) ? M.taiex_return_pct / 100 : null;
+  const exr = ok(M.excess_return_pct) ? M.excess_return_pct / 100 : null;
+  const mdd = ok(M.max_drawdown_pct) ? M.max_drawdown_pct / 100 : null;
+  $("bt-tiles").replaceChildren(
+    tile("回測累積報酬", pct(tr), `期末淨值 ${yi(M.end_nav)}`, dirClass(tr)),
+    tile("加權指數報酬", pct(txr), `超額 ${pct(exr)}`, dirClass(exr)),
+    tile("最大回撤", pct(mdd), `Sharpe ${num(M.sharpe_ratio, 2)} · Calmar ${num(M.calmar_ratio, 2)}`, dirClass(mdd)),
+    tile("平均配置", `防禦 ${num(M.avg_defensive_pct, 1)}% · 現金 ${num(M.avg_cash_pct, 1)}%`, `AI 科技 ${num(M.avg_ai_pct, 1)}% · 週周轉 ${num(M.avg_rebalance_turnover_pct, 1)}%`)
+  );
+
+  const xs = C.map((_, i) => i);
+  const xLab = (i) => C[i] ? C[i].date.slice(5).replace("-", "/") : "";
+  const fundIdx = C.map((r) => ok(r.cum_ret) ? (1 + r.cum_ret) * 100 : null);
+  const txIdx = C.map((r) => ok(r.taiex_cum_ret) ? (1 + r.taiex_cum_ret) * 100 : null);
+  legend($("bt-cum-legend"), [["週頻策略", "var(--s1)", false], ["加權指數", "var(--bench)", false]]);
+  lineChart($("bt-cum"), {
+    xs, xLabel: xLab, yFmt: (v) => F0.format(v), zero: 100,
+    tipTitle: (i) => C[i].date,
+    series: [
+      { name: "週頻策略", color: "var(--s1)", ys: fundIdx, area: "var(--s1-wash)", fmt: (v, i) => `${F2.format(v)} (${pct(C[i].cum_ret)})` },
+      { name: "加權指數", color: "var(--bench)", ys: txIdx, dash: "4 3", fmt: (v, i) => `${F2.format(v)} (${pct(C[i].taiex_cum_ret)})` },
+    ],
+  });
+  lineChart($("bt-dd"), {
+    xs, xLabel: xLab, yFmt: (v) => pct(v, 1, false), zero: 0,
+    tipTitle: (i) => C[i].date,
+    series: [{ name: "回撤", color: "var(--down)", ys: C.map((r) => r.drawdown), area: "rgba(19,137,74,0.12)", fmt: (v) => pct(v) }],
+  });
+
+  legend($("bt-alloc-legend"), [["AI 科技", "var(--s1)", false], ["防禦資產", "var(--s3)", false], ["現金", "var(--bench)", false]]);
+  lineChart($("bt-alloc"), {
+    xs, xLabel: xLab, yFmt: (v) => pct(v, 0, false), zero: 0,
+    tipTitle: (i) => C[i].date,
+    series: [
+      { name: "AI 科技", color: "var(--s1)", ys: C.map((r) => r.ai_pct), fmt: (v) => pct(v, 1, false) },
+      { name: "防禦資產", color: "var(--s3)", ys: C.map((r) => r.defensive_pct), fmt: (v) => pct(v, 1, false) },
+      { name: "現金", color: "var(--bench)", ys: C.map((r) => r.cash_pct), dash: "3 3", fmt: (v) => pct(v, 1, false) },
+    ],
+  });
+
+  $("bt-rebal-count").textContent = `共 ${R.length} 週`;
+  $("bt-rebal-table").replaceChildren(
+    h("thead", {}, h("tr", {}, ...["日期", "類型", "Regime / Stance", "攻防模式", "主力族群", "委託筆數", "狀態"].map((x, i) => h("th", i === 5 ? { class: "n" } : {}, x)))),
+    h("tbody", {}, ...R.map((r) => h("tr", {},
+      h("td", {}, r.date),
+      h("td", {}, r.kind === "day0" ? "初始建倉" : "週再平衡"),
+      h("td", {}, r.regime ? `${r.regime} / ${r.stance || "—"}` : "—"),
+      h("td", {}, r.focus_mode === "defense" ? "防禦" : r.focus_mode === "offense" ? "攻擊" : "—"),
+      h("td", {}, (r.focus_segments || []).join(", ") || "—"),
+      h("td", { class: "n" }, ok(r.n_orders) ? F0.format(r.n_orders) : "0"),
+      h("td", {}, r.error ? `錯誤：${r.error}` : (r.no_trade ? "維持不變" : "已調整"))
+    )))
+  );
+}
+
+async function loadBacktest() {
+  try {
+    const r = await fetch(`${BACKTEST_URL}?t=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) { BT = null; renderBacktest(); return; }
+    BT = await r.json();
+    renderBacktest();
+  } catch {
+    BT = null;
+    renderBacktest();
+  }
+}
+
+for (const btn of document.querySelectorAll("#main-tabs .nav-tab")) {
+  btn.addEventListener("click", () => setTab(btn.dataset.tab));
+}
+addEventListener("hashchange", () => setTab(location.hash === "#backtest" ? "backtest" : "live"));
+
 function render() {
   renderHeader(); renderHero(); renderTiles(); renderCurve(); renderRisk();
   renderAllocation(); renderContrib(); renderHoldings(); renderChecks(); renderMarket(); renderGauges(); renderAfter(); renderView();
@@ -562,6 +671,14 @@ $("theme").addEventListener("click", () => {
 });
 
 let rt;
-addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => D && (renderHero(), renderCurve(), renderGauges()), 150); });
+addEventListener("resize", () => {
+  clearTimeout(rt);
+  rt = setTimeout(() => {
+    if (activeTab === "backtest" && BT) renderBacktest();
+    else if (D) { renderHero(); renderCurve(); renderGauges(); }
+  }, 150);
+});
+setTab(activeTab);
 load();
+loadBacktest();
 setInterval(load, POLL_MS);

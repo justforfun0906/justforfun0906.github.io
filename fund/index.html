@@ -6,7 +6,7 @@
   <title>主動AI供應鏈動能輪動 · 基金儀表板</title>
   <meta name="description" content="AI CUP 2026 玉山挑戰賽「Agent 基金經理人」參賽基金：即時淨值、績效、風險指標與持股。">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232a78d6'/%3E%3Cpath d='M6 22l6-7 5 4 9-10' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=20261120">
+  <link rel="stylesheet" href="style.css?v=20261210">
 </head>
 <body>
   <header class="top">
@@ -16,6 +16,10 @@
         <p class="sub">AI CUP 2026 玉山挑戰賽 · Agent 基金經理人 · 模擬資金 NT$10 億</p>
       </div>
       <div class="top-right">
+        <nav class="nav-tabs" id="main-tabs" role="tablist" aria-label="儀表板分頁">
+          <button class="nav-tab" type="button" role="tab" data-tab="live" aria-selected="true">即時儀表板</button>
+          <button class="nav-tab" type="button" role="tab" data-tab="backtest" aria-selected="false">Backtest 週頻回測</button>
+        </nav>
         <span id="phase" class="pill">載入中</span>
         <span id="updated" class="muted small"></span>
         <button id="theme" class="icon-btn" type="button" aria-label="切換深淺色">◐</button>
@@ -24,6 +28,7 @@
   </header>
 
   <main class="wrap">
+    <div id="pane-live">
     <div id="stale" class="banner" hidden></div>
 
     <section class="hero card">
@@ -175,6 +180,47 @@
       <p class="muted small" id="meta"></p>
       <div id="pending"></div>
     </section>
+    </div>
+
+    <div id="pane-backtest" hidden>
+      <section class="card">
+        <div class="chart-head">
+          <h2>週頻回測結果（Backtest）<span class="muted small" id="bt-period"></span></h2>
+          <span class="muted small" id="bt-updated"></span>
+        </div>
+        <p class="muted small" id="bt-note">每週第一個交易日 08:00 產出買賣表（風險趨避週頻策略，僅使用可追溯歷史 A+B 類資料），每個交易日 18:00 盤後監控績效與回撤。</p>
+        <div id="bt-empty" class="empty" hidden>尚未產生回測資料（請於 <code>weekly_backtest/</code> 執行 <code>python -m harness.backtest --start ... --end ... --reset</code> 後執行 <code>python -m harness.fundsite publish</code>）。</div>
+      </section>
+
+      <div id="bt-body" hidden>
+        <section class="tiles" id="bt-tiles"></section>
+
+        <section class="card">
+          <div class="chart-head">
+            <h2>回測累積績效 <span class="muted small">期初 = 100</span></h2>
+            <div class="legend" id="bt-cum-legend"></div>
+          </div>
+          <div id="bt-cum" class="chart" style="height:260px"></div>
+          <h3 class="mini-title">每日回撤</h3>
+          <div id="bt-dd" class="chart" style="height:110px"></div>
+        </section>
+
+        <section class="card">
+          <div class="chart-head">
+            <h2>資產配置走勢 <span class="muted small">AI 科技 / 防禦資產 / 現金（占淨值 %）</span></h2>
+            <div class="legend" id="bt-alloc-legend"></div>
+          </div>
+          <div id="bt-alloc" class="chart" style="height:210px"></div>
+        </section>
+
+        <section class="card">
+          <div class="chart-head">
+            <h2>每週再平衡紀錄 <span class="muted small" id="bt-rebal-count"></span></h2>
+          </div>
+          <div class="table-wrap"><table class="grid" id="bt-rebal-table"></table></div>
+        </section>
+      </div>
+    </div>
 
     <footer class="foot muted small">
       <p>本頁為 AI CUP 2026 玉山挑戰賽之模擬投資組合，非投資建議。所有投資決策由多代理人系統（Qwen）自主產生；數字皆由程式計算。</p>
@@ -183,6 +229,6 @@
   </main>
 
   <div id="tip" class="tip" role="tooltip" hidden></div>
-  <script src="app.js?v=20261124"></script>
+  <script src="app.js?v=20261210"></script>
 </body>
 </html>

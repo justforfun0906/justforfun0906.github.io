@@ -244,3 +244,12 @@ details summary { cursor: pointer; color: var(--ink-2); margin: 4px 0; }
 .act { font-size: 12px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--grid); }
 .act.buy { color: var(--up); border-color: currentColor; }
 .act.sell { color: var(--down); border-color: currentColor; }
+
+/* top navigation tabs (Live vs Backtest) */
+.nav-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); }
+.nav-tab { border: 0; background: transparent; color: var(--ink-2); padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.nav-tab[aria-selected="true"] { background: var(--ink); color: var(--surface); }
+#pane-live, #pane-backtest { display: flex; flex-direction: column; gap: 16px; }
+#pane-live[hidden], #pane-backtest[hidden] { display: none; }
+#bt-body { display: flex; flex-direction: column; gap: 16px; }
+#bt-body[hidden] { display: none; }
