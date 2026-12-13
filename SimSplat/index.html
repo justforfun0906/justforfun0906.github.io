@@ -1,454 +1,965 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SimSplat: Decoupled Volumetric Carving &amp; Mesh-Anchored 3DGS for Real2Sim Humanoid RL</title>
+  <title>SimSplat v0.2 — Fine-Scale Geometry, Semantic Blind-Spot Completion &amp; SOTA 3DGS for Humanoid RL</title>
+  <meta name="description" content="SimSplat &amp; SimSplat-HD v3: Decoupled 1.0 cm TSDF collision mesh, OmniGeoNet semantic blind-spot completion, and real-time 461–579 FPS 3D Gaussian Splatting for Unitree G1 humanoid reinforcement learning in NVIDIA Isaac Lab." />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <nav class="topbar">
-    <div class="topbar-inner">
-      <a href="#top" class="brand"><span class="brand-dot"></span>SimSplat</a>
-      <div class="nav-links">
-        <a href="#overview">Method</a>
-        <a href="#humanoid-demos">Humanoid Demos</a>
-        <a href="#flythroughs">3DGS Flythroughs</a>
+  <!-- Sticky Topbar & Mobile Navigation Drawer -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top">
+        <span>SimSplat</span>
+        <span class="brand-badge">v0.2 · HD v3</span>
+      </a>
+      <button
+        id="navToggle"
+        class="nav-toggle"
+        type="button"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="navMenu"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+      <nav id="navMenu" class="nav-links" aria-label="Main Navigation">
+        <a href="#hd-upgrade">HD v3</a>
+        <a href="#overview">Overview</a>
+        <a href="#humanoid-demos">Demos</a>
+        <a href="#flythroughs">Flythroughs</a>
         <a href="#comparisons">Comparisons</a>
         <a href="#benchmarks">Benchmarks</a>
         <a href="#bibtex">BibTeX</a>
-        <a href="https://github.com/justforfun0906/SimSplat" target="_blank" rel="noopener">GitHub</a>
-      </div>
-    </div>
-  </nav>
-
-  <header id="top" class="hero">
-    <div class="container">
-      <div class="hero-badge-row">
-        <span class="pill-tag">Real-to-Sim Humanoid RL</span>
-        <span class="pill-tag blue">3D Gaussian Splatting + 2 cm Carved TSDF</span>
-        <span class="pill-tag">NVIDIA Isaac Lab E2E Verified</span>
-      </div>
-      <h1 class="hero-title">
-        <span>SimSplat</span>: Decoupled Volumetric Free-Space Carving &amp; Mesh-Anchored 3DGS for Humanoid RL
-      </h1>
-      <p class="hero-subtitle">
-        Converting raw ScanNet++ and iPhone LiDAR captures into photorealistic, collision-faithful simulation environments in ~4.88 minutes per scene — streaming 559–1,284 FPS egocentric RGB directly into Unitree G1 29-DoF PPO policies.
-      </p>
-      <div class="cta-row">
-        <a class="btn primary" href="https://github.com/justforfun0906/SimSplat" target="_blank" rel="noopener">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-          GitHub Code
-        </a>
-        <a class="btn" href="https://github.com/justforfun0906/SimSplat/blob/main/docs/academic_paper.md" target="_blank" rel="noopener">Technical Paper</a>
-        <a class="btn" href="https://github.com/justforfun0906/SimSplat/blob/main/docs/reports/step6_isaaclab_e2e_integration.md" target="_blank" rel="noopener">Isaac Lab E2E Report</a>
-        <a class="btn" href="#bibtex">BibTeX</a>
-      </div>
-
-      <div class="hero-showcase">
-        <div class="hero-video-tabs">
-          <button class="tab-btn active" data-hero-src="assets/videos/demo_g1_5f99900f09.mp4" data-hero-cap="Unitree G1 29-DoF navigating an 8.3 m route inside ScanNet++ 5f99900f09 with synchronized live 3DGS Chest Camera & 2 cm PhysX NavMap.">
-            Unitree G1 in ScanNet++ 5f99900f09
-          </button>
-          <button class="tab-btn" data-hero-src="assets/videos/demo_g1_mushroom_honka.mp4" data-hero-cap="Zero-tuning generalization: Unitree G1 29-DoF navigating MuSHRoom honka (iPhone LiDAR capture) at 40/40 closed-loop success.">
-            Zero-Tuning MuSHRoom honka
-          </button>
-          <button class="tab-btn" data-hero-src="assets/videos/render_3db0a1c8f3_wipe.mp4" data-hero-cap="Pixel-aligned split wipe on ScanNet++ 3db0a1c8f3: photorealistic 3DGS RGB (2,002 FPS) <-> 2 cm Carved Collision Mesh (0.14 m^2 holes vs 3.46 m^2 OMeGa).">
-            3DGS &harr; Collision Mesh Wipe (3db0a1c8f3)
-          </button>
-        </div>
-        <video id="hero-video" class="video-frame" autoplay muted loop playsinline controls preload="metadata" poster="assets/images/demo_g1_5f99900f09.jpg">
-          <source src="assets/videos/demo_g1_5f99900f09.mp4" type="video/mp4" />
-        </video>
-        <p id="hero-caption" class="hero-caption">
-          Unitree G1 29-DoF navigating an 8.3 m route inside ScanNet++ 5f99900f09 with synchronized live 3DGS Chest Camera &amp; 2 cm PhysX NavMap.
-        </p>
-      </div>
+        <a class="nav-cta" href="https://github.com/justforfun0906/SimSplat" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
     </div>
   </header>
 
-  <div class="container kpi-section">
-    <div class="kpi-grid">
-      <div class="kpi-card">
-        <div class="kpi-value">93.6%</div>
-        <div class="kpi-label">Closed-Loop PhysX Success</div>
-        <div class="kpi-sub">37.43 / 40 across 14 observed scenes (88.7% all-15)</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-value blue">1,284 FPS</div>
-        <div class="kpi-label">RTX 5090 Batch-16 3DGS</div>
-        <div class="kpi-sub">559–579 FPS live inside Isaac Lab PPO (90.1% ceiling)</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-value">4.88 min</div>
-        <div class="kpi-label">End-to-End Scene Build</div>
-        <div class="kpi-sub">A1 (10.7s) + A2 (4.3s) + A3 (278s) vs 1–5h prior art</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-value blue">86.2%</div>
-        <div class="kpi-label">Zero-Shot RL Transfer</div>
-        <div class="kpi-sub">Doubles baseline policy transfer (34.5 vs 14.0–20.8 / 40)</div>
-      </div>
-    </div>
-  </div>
-
-  <section id="overview" class="section">
-    <div class="container">
-      <div class="section-header">
-        <h2>Decoupled Real2Sim Architecture</h2>
-        <p>Why joint mesh-splat deformation tears holes and why post-hoc mesh patching fails across datasets.</p>
-      </div>
-      <div class="card abstract-box">
-        <p>
-          Prior Real2Sim methods either deform unstructured tetrahedral meshes via photometric gradients (tearing large holes across low-texture floors and slowing batched rendering to ~154 FPS) or apply fragile post-hoc cleanup heuristics to noisy TSDF volumes. <strong>SimSplat</strong> separates discrete volumetric physics from continuous radiance appearance: Stage A1 purifies input depth priors via nearest-neighbor undistortion, an affine planar-invariant 2nd-order disparity Laplacian filter, and Tukey biweight IRLS multi-view scale alignment; Stage A2 fuses cleaned depth into a 2 cm GPU <code>VoxelBlockGrid</code> with inverse-variance (<code>1/z²</code>) ray free-space carving; Stage A3 initializes 350k oriented Gaussians on the resulting manifold with surface anchoring and train-time canonical exposure disentanglement; and Stage B streams live egocentric 3DGS frames into NVIDIA Isaac Lab alongside ground-truth PhysX mesh collisions with zero external <code>plyfile</code> dependency.
-        </p>
-
-        <div class="stage-grid">
-          <div class="stage-card">
-            <span class="stage-num">Stage A1</span>
-            <h3>Disparity-Laplacian &amp; IRLS</h3>
-            <p>Nearest-neighbor undistortion, planar-invariant <code>0.04</code> disparity Laplacian edge pruning, covisible Tukey IRLS alignment, and multi-view free-space checks.</p>
+  <main id="top">
+    <!-- Hero Showcase -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-top">
+          <span class="eyebrow">Real-to-Sim Digital Twins for Humanoid Robotics</span>
+          <h1>SimSplat v0.2: Decoupled 1.0 cm Collision, Blind-Spot Completion &amp; SOTA 3DGS</h1>
+          <p class="lead">
+            Converting raw indoor monocular RGB or iPhone LiDAR captures into photorealistic, physically airtight NVIDIA Isaac Lab simulation environments—unifying 1.0 cm fine-scale collision geometry, semantic 3D completion, and real-time Unitree G1 29-DoF PPO training.
+          </p>
+          <div class="tag-row">
+            <span class="tag">1.0 cm TSDF + Semantic OmniGeoNet</span>
+            <span class="tag">AbsGS + Quarter-Res Bilateral Grid</span>
+            <span class="tag">Zero-dependency 461–579 FPS Isaac Lab 3DGS</span>
+            <span class="tag">Full 15-Scene ScanNet++ val15 &amp; MuSHRoom</span>
           </div>
-          <div class="stage-card">
-            <span class="stage-num">Stage A2</span>
-            <h3>1/z² Carved 2 cm TSDF</h3>
-            <p>GPU <code>VoxelBlockGrid</code> integration + multi-view ray carving + <code>0.0</code> extraction threshold to preserve peripheral corners, 2 mm weld, and speck removal.</p>
-          </div>
-          <div class="stage-card">
-            <span class="stage-num">Stage A3</span>
-            <h3>Mesh-Anchored 3DGS</h3>
-            <p>350k area-sampled oriented splats, train-time log-gain exposure layer (discarded at export), 1.5 cm hinge anchor, <code>.ply</code> + Omniverse <code>ParticleField</code> USD.</p>
-          </div>
-          <div class="stage-card">
-            <span class="stage-num">Stage B</span>
-            <h3>Isaac Lab Visual RL</h3>
-            <p>Zero-dependency NumPy PLY loader + shared GPU <code>SimSplat3DGSRenderer</code> feeding frozen DINOv3 ViT-S/16 inside Unitree G1 29-DoF PPO training.</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="media-card" style="margin-top: 26px;">
-        <img class="zoomable" src="assets/images/teaser_banner.jpg" alt="SimSplat 4-panel overview teaser" />
-        <div class="media-body">
-          <h3>End-to-End SimSplat Overview (Click any figure to enlarge)</h3>
-          <p>Top: Live Unitree G1 29-DoF kinematic replay inside photorealistic ScanNet++ and MuSHRoom 3DGS scenes with synchronized chest camera &amp; 2 cm PhysX navmap. Bottom: Pixel-aligned 3DGS↔Mesh registration and top-down proof of floor hole elimination.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="humanoid-demos" class="section alt">
-    <div class="container">
-      <div class="section-header">
-        <h2>Unitree G1 29-DoF Humanoid Navigation &amp; Active PPO Vision</h2>
-        <p>Recorded physical humanoid trajectories inside SimSplat collision meshes composited with live 3DGS room &amp; chest-camera rendering.</p>
-      </div>
-
-      <div class="grid-3">
-        <div class="media-card">
-          <video controls muted loop playsinline preload="metadata" poster="assets/images/demo_g1_5f99900f09.jpg">
-            <source src="assets/videos/demo_g1_5f99900f09.mp4" type="video/mp4" />
-          </video>
-          <div class="media-body">
-            <h3>ScanNet++ 5f99900f09 (8.3 m Route)</h3>
-            <p>Monocular DA3 prior · P2 40/40 · Live synchronized 3DGS chest PiP and 2 cm PhysX trajectory map.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#hd-upgrade">Explore HD v3 Showcase</a>
+            <a class="btn" href="https://github.com/justforfun0906/SimSplat" target="_blank" rel="noopener noreferrer">Code (GitHub)</a>
+            <a class="btn" href="https://github.com/justforfun0906/SimSplat/blob/main/docs/reports/step7_simsplat_hd_v3_val15.md" target="_blank" rel="noopener noreferrer">val15 Report</a>
+            <a class="btn" href="https://github.com/justforfun0906/SimSplat/blob/main/docs/academic_paper.md" target="_blank" rel="noopener noreferrer">Academic Paper</a>
           </div>
         </div>
 
-        <div class="media-card">
-          <video controls muted loop playsinline preload="metadata" poster="assets/images/demo_g1_9071e139d9.jpg">
-            <source src="assets/videos/demo_g1_9071e139d9.mp4" type="video/mp4" />
-          </video>
-          <div class="media-body">
-            <h3>ScanNet++ 9071e139d9 (6.7 m Route)</h3>
-            <p>Monocular DA3 prior · Zero-shot P3 40/40 · Navigating cluttered lounge furniture with zero false free space falls.</p>
+        <div class="stage-card">
+          <div id="heroTabs" class="tab-strip center" role="tablist" aria-label="Hero Video Modes">
+            <button class="pill-btn active" type="button" role="tab" aria-selected="true" data-hero-key="hd_good">HD Showcase (c5439f)</button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-hero-key="hd_fix">Hard-Scene Fix (09c141)</button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-hero-key="g1_scannet">G1 ScanNet++ (5f9990)</button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-hero-key="g1_mushroom">Zero-Shot MuSHRoom</button>
           </div>
-        </div>
-
-        <div class="media-card">
-          <video controls muted loop playsinline preload="metadata" poster="assets/images/demo_g1_mushroom_honka.jpg">
-            <source src="assets/videos/demo_g1_mushroom_honka.mp4" type="video/mp4" />
-          </video>
-          <div class="media-body">
-            <h3>MuSHRoom honka (7.0 m Route)</h3>
-            <p>Zero-tuning iPhone LiDAR capture · P2 40/40 (vs 2/40 Raw baseline) · Upright chest-camera alignment verified.</p>
+          <div class="video-stage">
+            <video id="heroVideo" controls autoplay muted loop playsinline preload="metadata" poster="assets/images/hd_compare_c5439f4607.jpg">
+              <source src="assets/videos/hd_compare_c5439f4607.mp4" type="video/mp4" />
+            </video>
           </div>
+          <p id="heroCaption" class="stage-caption">
+            SimSplat-HD v3 on ScanNet++ c5439f4607 (Well-Covered): LPIPS improves 0.165 -&gt; 0.115 (-30%), F@2cm jumps 38.1% -&gt; 60.4%, and floor roughness drops 1.40 -&gt; 0.80 cm.
+          </p>
         </div>
-      </div>
 
-      <div class="grid-2" style="margin-top: 26px;">
-        <div class="media-card">
-          <img class="zoomable" src="assets/images/ego_rgb_5f99900f09.png" alt="Live 16-env Unitree G1 egocentric 3DGS views in ScanNet++ 5f99900f09" />
-          <div class="media-body">
-            <h3>Live 16-Env Isaac Lab PPO Egocentric Grid (ScanNet++ 5f99900f09)</h3>
-            <p>Captured during active PPO training: 559.31 FPS in-loop 3DGS rendering, 6.81 ms DINOv3 encoding, 1,757 MiB GPU memory, 50.39 PPO steps/s (90.1% of blind height_scan ceiling).</p>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-val">-31% Chamfer L1</div>
+            <div class="kpi-lbl">13.18 -&gt; 9.09 cm (Med 4.07 cm)</div>
+            <div class="kpi-sub">12/15 wins vs Base across val15</div>
           </div>
-        </div>
-        <div class="media-card">
-          <img class="zoomable" src="assets/images/ego_rgb_mushroom_honka.png" alt="Live Unitree G1 egocentric 3DGS views in MuSHRoom honka" />
-          <div class="media-body">
-            <h3>Live Isaac Lab PPO Egocentric Grid (MuSHRoom honka)</h3>
-            <p>Cross-dataset iPhone LiDAR scene trained directly in Isaac Lab without hyperparameter tuning: 579.09 FPS 3DGS rendering, 4.00 ms DINOv3 encoding, 885 MiB GPU memory.</p>
+          <div class="kpi-card">
+            <div class="kpi-val">15 / 15 NC Wins</div>
+            <div class="kpi-lbl">0.847 Mean Normal Consistency</div>
+            <div class="kpi-sub">15/15 vs RefComp · 14/15 vs Base</div>
           </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="flythroughs" class="section">
-    <div class="container">
-      <div class="section-header">
-        <h2>Interactive 3DGS &harr; Aligned Collision Mesh Flythroughs</h2>
-        <p>Smooth Sinusoidal Split-Wipe comparing Photorealistic SimSplat 3DGS RGB against 2 cm Carved Collision Mesh Surface Normals.</p>
-      </div>
-
-      <div class="light-tabs">
-        <button class="light-tab-btn active"
-          data-wipe-src="assets/videos/render_5f99900f09_wipe.mp4"
-          data-wipe-title="ScanNet++ 5f99900f09 (Monocular DA3)"
-          data-wipe-desc="4.88 min end-to-end build | Closed-loop P2 Nav 40/40 | Zero-shot P3 39/40 | 1,259 FPS (Batch-16 RTX 5090) | 1.08 cm Test GMAE">
-          ScanNet++ 5f99900f09
-        </button>
-        <button class="light-tab-btn"
-          data-wipe-src="assets/videos/render_3db0a1c8f3_wipe.mp4"
-          data-wipe-title="ScanNet++ 3db0a1c8f3 (PromptDA)"
-          data-wipe-desc="0.14 m² floor holes (vs 3.46 m² OMeGa Clean-Init) | P2 Nav 38/40 | 2,002 FPS (Batch-16) | 3.44 cm Chamfer Distance">
-          ScanNet++ 3db0a1c8f3
-        </button>
-        <button class="light-tab-btn"
-          data-wipe-src="assets/videos/render_c5439f4607_wipe.mp4"
-          data-wipe-title="ScanNet++ c5439f4607 (Monocular DA3)"
-          data-wipe-desc="PSNR 25.77 dB (26.48 dB exposure-aligned) | SSIM 0.897 | LPIPS 0.144 | Closed-loop P2 Nav 40/40">
-          ScanNet++ c5439f4607
-        </button>
-        <button class="light-tab-btn"
-          data-wipe-src="assets/videos/render_mushroom_honka_wipe.mp4"
-          data-wipe-title="MuSHRoom honka (iPhone LiDAR, Zero Tuning)"
-          data-wipe-desc="Closed-loop P2 Nav 40/40 (vs 2/40 Raw baseline) | Zero-shot P3 27/40 | 0.00% False Free Space | 1,461 FPS (Batch-16)">
-          MuSHRoom honka
-        </button>
-        <button class="light-tab-btn"
-          data-wipe-src="assets/videos/render_mushroom_classroom_wipe.mp4"
-          data-wipe-title="MuSHRoom classroom (62 m² Hall, iPhone LiDAR)"
-          data-wipe-desc="Closed-loop P2 Nav 36/40 (vs 0/40 Raw/Denoised) | Zero-shot P3 31/40 | 5.68 cm Chamfer (best of all methods) | 1,560 FPS">
-          MuSHRoom classroom
-        </button>
-      </div>
-
-      <div class="media-card" style="max-width: 980px; margin: 0 auto;">
-        <video id="wipe-video" class="video-frame" autoplay muted loop playsinline controls preload="metadata">
-          <source src="assets/videos/render_5f99900f09_wipe.mp4" type="video/mp4" />
-        </video>
-        <div class="media-body">
-          <h3 id="wipe-title">ScanNet++ 5f99900f09 (Monocular DA3)</h3>
-          <p id="wipe-desc">4.88 min end-to-end build | Closed-loop P2 Nav 40/40 | Zero-shot P3 39/40 | 1,259 FPS (Batch-16 RTX 5090) | 1.08 cm Test GMAE</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="comparisons" class="section alt">
-    <div class="container">
-      <div class="section-header">
-        <h2>Qualitative &amp; Collision Mesh Failure Comparisons</h2>
-        <p>Visualizing why decoupled volumetric carving + surface-anchored 3DGS outperforms coupled deformation and heuristic patching.</p>
-      </div>
-
-      <div class="light-tabs">
-        <button class="light-tab-btn active" data-qual-tab="baselines">Baselines Side-by-Side (5f99900f09)</button>
-        <button class="light-tab-btn" data-qual-tab="holes">Floor Tearing vs. 1/z² Carving (3db0a1c8f3)</button>
-        <button class="light-tab-btn" data-qual-tab="scannetpp">ScanNet++ Alignment Gallery</button>
-        <button class="light-tab-btn" data-qual-tab="mushroom">MuSHRoom Zero-Tuning Gallery</button>
-      </div>
-
-      <div class="media-card" data-qual-panel="baselines">
-        <img class="zoomable" src="assets/images/visual_comparison_baselines.jpg" alt="Side-by-side comparison across OMeGa Raw, 2DGS Raw, Fix-2DGS, and SimSplat Ours" />
-        <div class="media-body">
-          <h3>RGB Fidelity &amp; Geometry Alignment Error (ScanNet++ 5f99900f09)</h3>
-          <p>Top: Rendered RGB against Ground Truth. Bottom: Alignment depth error against target collision mesh (0–10 cm, dark blue &lt; 2 cm). SimSplat eliminates both OMeGa's wall/plaster floaters and 2DGS Raw's fog while running 2–8× faster (1,259 FPS).</p>
-        </div>
-      </div>
-
-      <div class="media-card panel-hidden" data-qual-panel="holes">
-        <img class="zoomable" src="assets/images/collision_carving_ablation.jpg" alt="Top-down collision mesh comparison between OMeGa Clean-Init and SimSplat-PDA" />
-        <div class="media-body">
-          <h3>Root-Cause Ablation: Joint Mesh Optimization Tears Clean Floors (ScanNet++ 3db0a1c8f3)</h3>
-          <p>Even when initialized on a clean 34/40 TSDF collision mesh, running joint photometric-geometric deformation (OMeGa Clean-Init, 71.4 min) tears 3.46 m² of floor holes and drops P2 success to 6/40. Decoupled SimSplat-PDA keeps floors intact (0.14 m² holes, 38/40 P2, 4.2 min).</p>
-        </div>
-      </div>
-
-      <div class="media-card panel-hidden" data-qual-panel="scannetpp">
-        <img class="zoomable" src="assets/images/visual_gallery_scannetpp.jpg" alt="ScanNet++ 3-scene alignment gallery" />
-        <div class="media-body">
-          <h3>ScanNet++ Held-Out Renders, Alignment Error &amp; 2 cm Collision Normals</h3>
-          <p>Across all 15 ScanNet++ scenes, SimSplat achieves 22.84 dB raw / 24.27 dB exposure-aligned PSNR, 1.34 cm median test GMAE, 2.12 cm direct 3D splat-to-mesh distance, and 99.9994% XY overlap across native Omniverse ParticleField USD assets.</p>
-        </div>
-      </div>
-
-      <div class="media-card panel-hidden" data-qual-panel="mushroom">
-        <img class="zoomable" src="assets/images/visual_gallery_mushroom.jpg" alt="MuSHRoom zero-tuning smartphone reconstruction gallery" />
-        <div class="media-body">
-          <h3>MuSHRoom Zero-Tuning Smartphone LiDAR Generalization (honka &amp; classroom)</h3>
-          <p>With nearest-neighbor intrinsics canonicalization and identical hyperparameters, SimSplat turns 0–5/40 baseline collisions into 40/40 (honka) and 36/40 (classroom) closed-loop P2 success, while rendering at 1,461–1,560 FPS.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section id="benchmarks" class="section">
-    <div class="container">
-      <div class="section-header">
-        <h2>Quantitative Results &amp; Comparison Charts</h2>
-        <p>Full 15-scene paired statistics (10,000-resample bootstrap 95% CIs &amp; two-sided Wilcoxon tests), zero-shot RL transfer, and live Isaac Lab throughput.</p>
-      </div>
-
-      <div class="grid-2">
-        <div class="media-card">
-          <img class="zoomable" src="assets/images/chart_scannetpp_collision.png" alt="ScanNet++ 15-scene closed-loop collision and geometry chart" />
-          <div class="media-body">
-            <h3>ScanNet++ 15-Scene Collision &amp; Fall-Safety Benchmark</h3>
-            <p>Statistically significant improvements over TSDF-DA3, heuristic TSDF-Simple, Ref-PDA, d523, and raw LiDAR with 4× lower false free space (0.50% vs 1.99%).</p>
+          <div class="kpi-card">
+            <div class="kpi-val">0.213 LPIPS @ 461 FPS</div>
+            <div class="kpi-lbl">14/15 Val15 Visual Wins</div>
+            <div class="kpi-sub">Matches pure_sota upper bound</div>
           </div>
-        </div>
-        <div class="media-card">
-          <img class="zoomable" src="assets/images/chart_root_cause_pareto.png" alt="Root-cause floor tearing proof and speed-collision Pareto frontier chart" />
-          <div class="media-body">
-            <h3>Root-Cause Floor Tearing &amp; Speed-Quality Pareto Frontier</h3>
-            <p>SimSplat dominates the top-right Pareto corner: 95–100% P2 success at 1,259–2,002 FPS (Batch-16) and &lt; 5 min build time.</p>
-          </div>
-        </div>
-        <div class="media-card">
-          <img class="zoomable" src="assets/images/chart_p3_and_mushroom.png" alt="Zero-shot P3 RL transfer and MuSHRoom generalization chart" />
-          <div class="media-body">
-            <h3>Zero-Shot Height-Scan RL Transfer (P3) &amp; MuSHRoom Generalization</h3>
-            <p>Frozen RL policies double zero-shot success on SimSplat (86.2% vs 37.1% TSDF-DA3) and generalize cleanly to handheld iPhone LiDAR rooms.</p>
-          </div>
-        </div>
-        <div class="media-card">
-          <img class="zoomable" src="assets/images/chart_isaaclab_throughput.png" alt="Live Isaac Lab PPO throughput and synthetic expected-depth bias proof chart" />
-          <div class="media-body">
-            <h3>Live Isaac Lab PPO Throughput &amp; Expected-Depth Proof</h3>
-            <p>Visual 3DGS + DINOv3 reaches 90.1% of blind height_scan speed (50.39 vs 55.91 steps/s); synthetic 500k-disk proof isolates the -5.13 cm grazing depth bias.</p>
+          <div class="kpi-card">
+            <div class="kpi-val">92.1% Hard-Scene SR</div>
+            <div class="kpi-lbl">16 -&gt; 1 Falls in 240 PhysX Runs</div>
+            <div class="kpi-sub">93.6% on v0.1 14-scene P2 benchmark</div>
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Paired Comparison (Ours vs. Baseline)</th>
-              <th>Matched Scenes</th>
-              <th>P2 Success (/40)</th>
-              <th>Mean Diff [95% CI]</th>
-              <th>Wilcoxon <em>p</em></th>
-              <th>Chamfer (cm)</th>
-              <th>F-Score@5cm</th>
-              <th>False Free (%)</th>
-              <th>Floor <em>fh95</em> (cm)</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="highlight">
-              <td>SimSplat-PDA vs. TSDF-DA3</td>
-              <td>14 (excl. <code>ac48</code>)</td>
-              <td><strong>37.43</strong> vs 32.36</td>
-              <td>+5.07 [+1.64, +9.43]</td>
-              <td><strong>0.0177</strong></td>
-              <td><strong>11.7</strong> vs 14.7</td>
-              <td><strong>76.7%</strong> vs 71.9%</td>
-              <td>0.54% vs 0.20%</td>
-              <td><strong>2.22</strong> vs 3.06</td>
-            </tr>
-            <tr class="highlight">
-              <td>SimSplat-DA3 vs. TSDF-DA3</td>
-              <td>14 (excl. <code>ac48</code>)</td>
-              <td><strong>37.43</strong> vs 32.36</td>
-              <td>+5.07 [+1.93, +8.86]</td>
-              <td><strong>0.0180</strong></td>
-              <td><strong>12.4</strong> vs 14.7</td>
-              <td><strong>76.7%</strong> vs 71.9%</td>
-              <td>0.72% vs 0.20%</td>
-              <td><strong>2.64</strong> vs 3.06</td>
-            </tr>
-            <tr>
-              <td>SimSplat-PDA vs. TSDF Simple</td>
-              <td>15 (All)</td>
-              <td><strong>35.47</strong> vs 29.20</td>
-              <td>+6.27 [+2.67, +10.67]</td>
-              <td><strong>0.00459</strong></td>
-              <td><strong>12.6</strong> vs 28.6</td>
-              <td><strong>75.5%</strong> vs 59.7%</td>
-              <td><strong>0.50%</strong> vs 1.99%</td>
-              <td><strong>2.26</strong> vs 3.08</td>
-            </tr>
-            <tr>
-              <td>SimSplat-PDA vs. TSDF Ref-PDA</td>
-              <td>15 (All)</td>
-              <td><strong>35.47</strong> vs 24.47</td>
-              <td>+11.00 [+6.00, +16.20]</td>
-              <td><strong>0.00136</strong></td>
-              <td><strong>12.6</strong> vs 16.5</td>
-              <td><strong>75.5%</strong> vs 68.9%</td>
-              <td>0.50% vs 0.13%</td>
-              <td>2.26 vs 2.15</td>
-            </tr>
-            <tr>
-              <td>SimSplat-PDA vs. TSDF d523</td>
-              <td>15 (All)</td>
-              <td><strong>35.47</strong> vs 19.93</td>
-              <td>+15.53 [+8.87, +22.53]</td>
-              <td><strong>0.00098</strong></td>
-              <td><strong>12.6</strong> vs 19.2</td>
-              <td><strong>75.5%</strong> vs 66.4%</td>
-              <td>0.50% vs 0.09%</td>
-              <td><strong>2.26</strong> vs 2.70</td>
-            </tr>
-            <tr>
-              <td>SimSplat-PDA vs. TSDF LiDAR</td>
-              <td>15 (All)</td>
-              <td><strong>35.47</strong> vs 18.20</td>
-              <td>+17.27 [+10.93, +23.73]</td>
-              <td><strong>0.00146</strong></td>
-              <td><strong>13.7</strong> vs 17.4</td>
-              <td><strong>74.3%</strong> vs 67.9%</td>
-              <td>0.50% vs 0.06%</td>
-              <td><strong>2.26</strong> vs 3.65</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </section>
+    <!-- NEW: SimSplat-HD v3 Section -->
+    <section id="hd-upgrade" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">SimSplat v0.2 Architecture &amp; Diagnostics</span>
+          <h2>SimSplat-HD v3: Fine-Scale Geometry Meets SOTA 3DGS</h2>
+          <p class="lead">
+            Replacing coarse 2 cm TSDF voxels and coupled mesh-splat smoothing with clean 3-DOF anchored 504&times;378 depth calibration, glass anomaly masking, clamped quarter-res bilateral exposure grids, and semantic-gated OmniGeoNet blind-spot completion.
+          </p>
+        </div>
 
-  <section id="bibtex" class="section alt">
-    <div class="container">
-      <div class="section-header">
-        <h2>Citation &amp; Open-Source Repository</h2>
-        <p>Full code, Isaac Lab runner, unit tests, configuration files, and reproducible evaluation scripts are open-sourced under the MIT License.</p>
+        <div class="grid-3" style="margin-bottom: 26px;">
+          <div class="card">
+            <span class="card-header-badge">Stage 1 · Depth &amp; Glass</span>
+            <h3>504&times;378 Anchored 3-DOF + Glass Mask</h3>
+            <p>6-FPS farthest-point global anchors with DA3NESTED remove multi-view wall warp while explicit glass/specular anomaly detection stops rays from punching holes through transparent dividers.</p>
+          </div>
+          <div class="card">
+            <span class="card-header-badge">Stage 2 · Radiance Splatting</span>
+            <h3>AbsGS + Clamped Bilateral Grid</h3>
+            <p>Antialiased AbsGS paired with a zero-mean quarter-res 3D bilateral grid (&plusmn;0.25 tanh clamp) and edge-weighted depth-normal loss matches or beats unregularized <code>pure_sota</code> visual fidelity.</p>
+          </div>
+          <div class="card">
+            <span class="card-header-badge">Stage 3 · Completion &amp; Fusion</span>
+            <h3>1.0 cm TSDF + Semantic OmniGeoNet</h3>
+            <p>Edge-aware 640&times;480 depth fusion into 1.0 cm voxels + unknown-only 4 cm OmniGeoNet TSDF (Floor/Wall G2 gate <code>p&ge;0.25</code>, Obstacle strict gate <code>p&ge;0.55</code>) eliminates 100% of geodesic regressions vs. RefComp (15/15 wins).</p>
+          </div>
+        </div>
+
+        <!-- Interactive 6-Scene Comparison Video Switcher -->
+        <div class="stage-card" style="margin-bottom: 24px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+            <div>
+              <h3 style="margin-bottom:2px;">6-Scene Side-by-Side Walkthrough Comparator (1920&times;1080 Grid Layout)</h3>
+              <p style="margin:0; font-size:0.86rem; color:var(--ink-muted);">
+                Top: Old SimSplat 3DGS | New SimSplat-HD AbsGS | GT Laser Mesh &nbsp;&bull;&nbsp; Bottom: Old Complete 2 cm | New HD v3 1.0 cm | HD Surface Normals
+              </p>
+            </div>
+          </div>
+
+          <div id="hdVideoTabs" class="tab-strip" role="tablist" aria-label="HD 6-Scene Video Switcher">
+            <span class="group-label">Well-Covered:</span>
+            <button class="pill-btn active" type="button" role="tab" aria-selected="true" data-scene="c5439f4607">c5439f4607 <span class="badge-tag good">Good</span></button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-scene="5f99900f09">5f99900f09 <span class="badge-tag good">Good</span></button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-scene="9071e139d9">9071e139d9 <span class="badge-tag good">Good</span></button>
+            <span class="group-label">Hard / Sparse:</span>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-scene="09c1414f1b">09c1414f1b <span class="badge-tag hard">Fix</span></button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-scene="578511c8a9">578511c8a9 <span class="badge-tag hard">Glass</span></button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-scene="ac48a9b736">ac48a9b736 <span class="badge-tag hard">0-View</span></button>
+          </div>
+
+          <div class="video-stage">
+            <video id="hdCompareVideo" controls muted loop playsinline preload="metadata" poster="assets/images/hd_compare_c5439f4607.jpg">
+              <source src="assets/videos/hd_compare_c5439f4607.mp4" type="video/mp4" />
+            </video>
+          </div>
+
+          <div id="hdMetricPills" class="metric-pills"></div>
+          <p id="hdVideoCaption" class="stage-caption">
+            [Well-Covered] c5439f4607 — Dense multi-view coverage (18 views/pt). Bilateral exposure disentanglement eliminates exposure seams while 1.0 cm TSDF recovers sharp shelving and desk legs.
+          </p>
+        </div>
+
+        <!-- Interactive 6-Scene 2x Close-Up Gallery Switcher -->
+        <div class="stage-card">
+          <h3 style="margin-bottom:4px;">2&times; Zoomed Held-Out Test View Inspector</h3>
+          <p style="margin:0 0 12px; font-size:0.86rem; color:var(--ink-muted);">
+            Held-out test views comparing 2&times; magnified crops across GT RGB, Old 3DGS, HD v3 3DGS, Old 2.0 cm Mesh, New 1.0 cm Mesh, and GT Laser Reference. Click image to inspect at 1:1 native resolution.
+          </p>
+          <div id="hdGalleryTabs" class="tab-strip" role="tablist" aria-label="HD 6-Scene Gallery Switcher">
+            <button class="pill-btn active" type="button" role="tab" aria-selected="true" data-gallery-scene="c5439f4607">c5439f4607 (Good)</button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-gallery-scene="5f99900f09">5f99900f09 (Good)</button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-gallery-scene="9071e139d9">9071e139d9 (Good)</button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-gallery-scene="09c1414f1b">09c1414f1b (Pipeline Fix)</button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-gallery-scene="578511c8a9">578511c8a9 (Glassy)</button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-gallery-scene="ac48a9b736">ac48a9b736 (Extreme)</button>
+          </div>
+          <figure id="hdGalleryFig" class="zoom-fig" data-zoom-src="assets/images/hd_gallery_c5439f4607.jpg" data-zoom-title="2x Zoomed Close-Up — ScanNet++ c5439f4607">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img id="hdGalleryImg" src="assets/images/hd_gallery_c5439f4607.jpg" alt="SimSplat-HD v3 2x zoomed comparison for ScanNet++ c5439f4607" decoding="async" />
+            <figcaption id="hdGalleryCap">
+              2x Zoomed Close-Up — ScanNet++ c5439f4607: Notice crisp monitor edges, chair legs, and uniform wall shading in HD v3 vs. blurry thin features in Old 2 cm / Old 3DGS.
+            </figcaption>
+          </figure>
+        </div>
       </div>
-      <div class="bib-wrap">
-        <button id="copy-bibtex-btn" class="copy-btn">Copy BibTeX</button>
-        <pre id="bibtex-code">@misc{simsplat2026,
-  title  = {SimSplat: Decoupled Volumetric Free-Space Carving and Mesh-Anchored 3D Gaussian Splatting for Real-to-Sim Humanoid Reinforcement Learning},
+    </section>
+
+    <!-- Preserved Overview Section -->
+    <section id="overview" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow blue">Core Principle</span>
+          <h2>Why Decouple Metric Collision from Photorealistic 3DGS?</h2>
+          <p class="lead">
+            Instead of bending collision geometry to chase photometric texture loss or forcing robot height sensors onto splatted depth, SimSplat separates physical contact surfaces from radiance rendering while keeping both tightly co-registered.
+          </p>
+        </div>
+
+        <figure class="zoom-fig" style="margin-bottom: 22px;" data-zoom-title="SimSplat Decoupled Architecture Overview">
+          <span class="zoom-hint">Click to Zoom</span>
+          <img src="assets/images/teaser_banner.jpg" alt="SimSplat Decoupled Pipeline Overview Banner" decoding="async" />
+          <figcaption>Decoupled Volumetric TSDF + Blind-Spot Completion for PhysX Collision co-registered with Mesh-Anchored 3D Gaussian Splatting and NVIDIA Isaac Lab Unitree G1 RL.</figcaption>
+        </figure>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>Prevents Photometric Floor Tearing</h3>
+            <p>Controlled clean-init experiments showed optimizing mesh vertices via RGB gradients doubles floor holes (<code>1.68 m&sup2; -&gt; 3.46 m&sup2;</code> on <code>3db0a1c8f3</code>), collapsing navigation from <code>34/40</code> to <code>6/40</code>.</p>
+          </div>
+          <div class="card">
+            <h3>Avoids -5.13 cm Grazing Depth Bias</h3>
+            <p>Even at <code>0.000 cm</code> geometric error, splatted expected depth exhibits up to <code>-5.13 cm</code> oblique foreshortening bias at 90&deg; FOV grazing angles, breaking footstep contact.</p>
+          </div>
+          <div class="card">
+            <h3>Zero-Dependency Simulator Streaming</h3>
+            <p>A pure-NumPy little-endian PLY loader inside <code>SimSplat3DGSRenderer</code> streams 224&times;224 egocentric chest-camera RGB into Isaac Lab at <code>559–579 FPS</code> without <code>plyfile</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Preserved Humanoid Demos & Live Ego RGB -->
+    <section id="humanoid-demos" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">NVIDIA Isaac Lab Closed-Loop Execution</span>
+          <h2>Unitree G1 29-DoF Locomotion &amp; Egocentric 3DGS Vision</h2>
+          <p class="lead">
+            Real-time humanoid traversal in reconstructed indoor scenes paired with live chest-camera Gaussian Splatting observations rendered directly inside RL rollout loops.
+          </p>
+        </div>
+
+        <div class="grid-3" style="margin-bottom: 24px;">
+          <article class="media-card">
+            <video controls muted loop playsinline preload="metadata" poster="assets/images/demo_g1_5f99900f09.jpg">
+              <source src="assets/videos/demo_g1_5f99900f09.mp4" type="video/mp4" />
+            </video>
+            <div class="media-body">
+              <h3>ScanNet++ <code>5f99900f09</code> (DA3 Monocular)</h3>
+              <p>8.3 m closed-loop route with synchronized chest-camera 3DGS PiP (<code>559.31 FPS</code> live Visual PPO).</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <video controls muted loop playsinline preload="metadata" poster="assets/images/demo_g1_9071e139d9.jpg">
+              <source src="assets/videos/demo_g1_9071e139d9.mp4" type="video/mp4" />
+            </video>
+            <div class="media-body">
+              <h3>ScanNet++ <code>9071e139d9</code> (40/40 P3 Zero-Shot)</h3>
+              <p>6.7 m obstacle slalom passing cleanly around thin chairs and desks on metric TSDF collision.</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <video controls muted loop playsinline preload="metadata" poster="assets/images/demo_g1_mushroom_honka.jpg">
+              <source src="assets/videos/demo_g1_mushroom_honka.mp4" type="video/mp4" />
+            </video>
+            <div class="media-body">
+              <h3>MuSHRoom <code>honka</code> (Zero-Tuning iPhone)</h3>
+              <p>Smartphone LiDAR capture achieving <code>40/40 P2</code> &amp; <code>579.09 FPS</code> with zero parameter tuning.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="grid-2">
+          <figure class="zoom-fig" data-zoom-title="Live 16-Env Isaac Lab Chest-Camera RGB — ScanNet++ 5f99900f09">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img src="assets/images/ego_rgb_5f99900f09.png" alt="Live Isaac Lab 16-env egocentric 3DGS observations in ScanNet++ 5f99900f09" decoding="async" />
+            <figcaption>Live 16-Env Egocentric Chest-Camera RGB (<code>5f99900f09</code>, Visual PPO @ <code>559.31 FPS</code>, <code>1,757 MiB</code> GPU VRAM).</figcaption>
+          </figure>
+          <figure class="zoom-fig" data-zoom-title="Live Cross-Dataset Isaac Lab Chest-Camera RGB — MuSHRoom honka">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img src="assets/images/ego_rgb_mushroom_honka.png" alt="Live Isaac Lab cross-dataset egocentric 3DGS observations in MuSHRoom honka" decoding="async" />
+            <figcaption>Live Zero-Tuning Cross-Dataset Egocentric RGB (<code>mushroom_honka</code>, Visual PPO @ <code>579.09 FPS</code>, <code>885 MiB</code> GPU VRAM).</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Preserved Flythrough Wipe Videos -->
+    <section id="flythroughs" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow blue">3DGS &harr; Collision Mesh Alignment</span>
+          <h2>Interactive Split-Wipe Scene Walkthroughs</h2>
+          <p class="lead">
+            Sweep comparisons across ScanNet++ and MuSHRoom verifying exact spatial lock (99.9994% XY overlap) between visual Gaussian splats and PhysX collision surfaces.
+          </p>
+        </div>
+
+        <div class="grid-cards">
+          <article class="media-card">
+            <video controls muted loop playsinline preload="metadata">
+              <source src="assets/videos/render_5f99900f09_wipe.mp4" type="video/mp4" />
+            </video>
+            <div class="media-body">
+              <h3>ScanNet++ <code>5f99900f09</code> Wipe</h3>
+              <p>Living space photorealistic 3DGS sweeping smoothly into watertight TSDF collision mesh.</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <video controls muted loop playsinline preload="metadata">
+              <source src="assets/videos/render_c5439f4607_wipe.mp4" type="video/mp4" />
+            </video>
+            <div class="media-body">
+              <h3>ScanNet++ <code>c5439f4607</code> Wipe</h3>
+              <p>Canonical exposure disentanglement preserves sharp room textures alongside flat floors.</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <video controls muted loop playsinline preload="metadata">
+              <source src="assets/videos/render_3db0a1c8f3_wipe.mp4" type="video/mp4" />
+            </video>
+            <div class="media-body">
+              <h3>ScanNet++ <code>3db0a1c8f3</code> Wipe</h3>
+              <p>Textureless hallway walls carved cleanly without floating artifacts or floor tears.</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <video controls muted loop playsinline preload="metadata">
+              <source src="assets/videos/render_mushroom_honka_wipe.mp4" type="video/mp4" />
+            </video>
+            <div class="media-body">
+              <h3>MuSHRoom <code>honka</code> Wipe</h3>
+              <p>Zero-tuning iPhone LiDAR capture yielding 40/40 collision-free humanoid navigation.</p>
+            </div>
+          </article>
+
+          <article class="media-card">
+            <video controls muted loop playsinline preload="metadata">
+              <source src="assets/videos/render_mushroom_classroom_wipe.mp4" type="video/mp4" />
+            </video>
+            <div class="media-body">
+              <h3>MuSHRoom <code>classroom</code> Wipe</h3>
+              <p>Large multi-row classroom preserving aisle clearance (<code>Chamfer 5.68 cm</code>, <code>1,560 FPS</code>).</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Preserved Visual & Geometric Comparisons -->
+    <section id="comparisons" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Baseline Audits</span>
+          <h2>Visual &amp; Collision Surface Comparisons</h2>
+          <p class="lead">
+            Qualitative evidence comparing SimSplat against joint deformation (OMeGa) and naive TSDF pipelines across ScanNet++ and MuSHRoom.
+          </p>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 22px;">
+          <figure class="zoom-fig" data-zoom-title="Baseline Visual &amp; Depth-Alignment Comparison (5f99900f09)">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img src="assets/images/visual_comparison_baselines.jpg" alt="Side-by-side comparison vs prior Real2Sim methods on ScanNet++ 5f99900f09" decoding="async" />
+            <figcaption>Side-by-side comparison on ScanNet++ <code>5f99900f09</code>: Held-out RGB fidelity, depth alignment, and structural sharpness.</figcaption>
+          </figure>
+          <figure class="zoom-fig" data-zoom-title="Root-Cause Proof: Joint Deformation Tears Holes vs. 1/z^2 Carving (3db0a1c8f3)">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img src="assets/images/collision_carving_ablation.jpg" alt="Top-down collision mesh comparison OMeGa Clean-Init vs SimSplat" decoding="async" />
+            <figcaption>Top-down collision mesh comparison on <code>3db0a1c8f3</code>: Joint photometric mesh deformation tears <code>3.46 m&sup2;</code> holes vs. intact decoupled TSDF carving.</figcaption>
+          </figure>
+        </div>
+
+        <div class="grid-2">
+          <figure class="zoom-fig" data-zoom-title="ScanNet++ Multi-Modality Gallery (RGB | 3DGS | Depth Error | Normals)">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img src="assets/images/visual_gallery_scannetpp.jpg" alt="ScanNet++ RGB, 3DGS, Depth Error, and Collision Normals Gallery" decoding="async" />
+            <figcaption>ScanNet++ Gallery: Co-registered RGB, rendered 3DGS, geometric error map, and collision surface normals.</figcaption>
+          </figure>
+          <figure class="zoom-fig" data-zoom-title="MuSHRoom Zero-Tuning Gallery (iPhone LiDAR)">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img src="assets/images/visual_gallery_mushroom.jpg" alt="MuSHRoom zero-tuning smartphone visual and geometric gallery" decoding="async" />
+            <figcaption>MuSHRoom Zero-Tuning Gallery: Direct generalization from handheld smartphone scans without hyperparameter retuning.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Benchmarks & Quantitative Charts + Sticky Tabbed Tables -->
+    <section id="benchmarks" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Quantitative Evaluation</span>
+          <h2>Full 15-Scene <code>val15</code> &amp; Isaac Lab Benchmarks</h2>
+          <p class="lead">
+            Reproducible results across all 15 ScanNet++ validation scenes, MuSHRoom smartphone captures, and real NVIDIA Isaac Lab Unitree G1 29-DoF rollouts. Click any chart to inspect at full resolution.
+          </p>
+        </div>
+
+        <!-- 3 New HD Charts -->
+        <div class="grid-2" style="margin-bottom: 22px;">
+          <figure class="zoom-fig" style="grid-column: 1 / -1;" data-zoom-title="SimSplat-HD v3 Full 15-Scene ScanNet++ Validation Benchmark (val15)">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img src="assets/images/chart_hd_val15_geometry.png" alt="SimSplat-HD v3 full 15-scene val15 geometry and visual chart" decoding="async" />
+            <figcaption>Full 15-scene <code>val15</code> aggregate: Fine-scale F-Score@1/2/5cm, Chamfer-L1 (-31%), Normal Consistency (15/15 wins vs RefComp), geodesic path connectivity, and held-out LPIPS.</figcaption>
+          </figure>
+          <figure class="zoom-fig" data-zoom-title="Per-Scene 15-Scene Paired Geometry Delta (F@2cm &amp; Normal Consistency)">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img src="assets/images/chart_hd_per_scene_delta.png" alt="Per-scene 15-scene paired geometry comparison F@2cm and Normal Consistency" decoding="async" />
+            <figcaption>Per-scene paired comparison across all 15 ScanNet++ scenes with Well-Covered <code>[Good]</code> and Sparse/Glassy <code>[Hard]</code> test cases highlighted.</figcaption>
+          </figure>
+          <figure class="zoom-fig" data-zoom-title="Isolating Pipeline Bugs (v1->v2->v3) vs. Dataset Capture Scarcity">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img src="assets/images/chart_hd_v1_to_v3_ablation.png" alt="v1 to v3 ablation and 6-scene multi-view coverage audit" decoding="async" />
+            <figcaption>Pipeline fix progression on <code>09c1414f1b</code> (<code>HD v2: 760 comps -&gt; HD v3: 160 comps, 0.863 NC</code>) vs. dataset capture scarcity on <code>ac48a9b736</code> (<code>50.5%</code> 0-view GT vertices).</figcaption>
+          </figure>
+        </div>
+
+        <!-- 4 Original v0.1 Charts -->
+        <div class="grid-2" style="margin-bottom: 28px;">
+          <figure class="zoom-fig" data-zoom-title="v0.1 ScanNet++ 15-Scene Collision &amp; Geometry Benchmark">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img src="assets/images/chart_scannetpp_collision.png" alt="v0.1 ScanNet++ 15-scene collision and geometry benchmark" decoding="async" />
+            <figcaption>Paired P2 humanoid collision survival (600 episodes/method) across DA3, PromptDA, LiDAR, and TSDF baselines.</figcaption>
+          </figure>
+          <figure class="zoom-fig" data-zoom-title="Root-Cause Floor Tearing Proof &amp; Pareto Frontier">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img src="assets/images/chart_root_cause_pareto.png" alt="Root-cause floor tearing proof and speed-collision Pareto frontier" decoding="async" />
+            <figcaption>Clean-init deformation failure diagnosis and speed-collision Pareto frontier.</figcaption>
+          </figure>
+          <figure class="zoom-fig" data-zoom-title="Zero-Shot P3 Transfer &amp; MuSHRoom Generalization">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img src="assets/images/chart_p3_and_mushroom.png" alt="Zero-shot P3 transfer and MuSHRoom generalization" decoding="async" />
+            <figcaption>Zero-shot policy transfer (<code>P3</code>) and zero-tuning MuSHRoom smartphone generalization.</figcaption>
+          </figure>
+          <figure class="zoom-fig" data-zoom-title="Live Isaac Lab PPO Throughput &amp; Expected-Depth Bias Proof">
+            <span class="zoom-hint">Click to Zoom</span>
+            <img src="assets/images/chart_isaaclab_throughput.png" alt="Isaac Lab PPO throughput and expected-depth oblique bias proof" decoding="async" />
+            <figcaption>Live NVIDIA Isaac Lab 16-env Visual PPO speed (<code>559.31 FPS</code>, 90.1% of height-scan speed) and synthetic oblique bias analysis.</figcaption>
+          </figure>
+        </div>
+
+        <!-- Interactive 3-Tab Data Tables -->
+        <div class="card">
+          <div id="benchTableTabs" class="tab-strip" role="tablist" aria-label="Benchmark Data Tables">
+            <button class="pill-btn active" type="button" role="tab" aria-selected="true" data-table-id="tblVal15Agg">1. 15-Scene val15 Aggregate</button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-table-id="tblVal15Scenes">2. All 15 Scenes Breakdown</button>
+            <button class="pill-btn" type="button" role="tab" aria-selected="false" data-table-id="tblIsaacE2E">3. Paired PhysX &amp; Isaac Lab E2E</button>
+          </div>
+
+          <!-- Table 1: 15-Scene val15 Aggregate -->
+          <div id="tblVal15Agg" class="table-panel active">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Metric</th>
+                    <th>Category</th>
+                    <th class="num">Baseline DA3 (v0.1, 2 cm)</th>
+                    <th class="num">Refined+Complete (2+4 cm)</th>
+                    <th class="num">SimSplat-HD v3 (1 cm)</th>
+                    <th class="num">Wins vs Base</th>
+                    <th class="num">Wins vs RefComp</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>PSNR (dB &uarr;)</td>
+                    <td>Visual</td>
+                    <td class="num">22.84 / 22.95</td>
+                    <td class="num">&mdash;</td>
+                    <td class="num">22.80 / 22.83</td>
+                    <td class="num">9/15</td>
+                    <td class="num">&mdash;</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td>SSIM (&uarr;)</td>
+                    <td>Visual</td>
+                    <td class="num">0.850 / 0.855</td>
+                    <td class="num">&mdash;</td>
+                    <td class="num win-txt">0.854 / 0.861</td>
+                    <td class="num">10/15</td>
+                    <td class="num">&mdash;</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td>LPIPS (&darr;)</td>
+                    <td>Visual</td>
+                    <td class="num">0.249 / 0.253</td>
+                    <td class="num">&mdash;</td>
+                    <td class="num win-txt">0.213 / 0.206</td>
+                    <td class="num win-txt">14/15</td>
+                    <td class="num">&mdash;</td>
+                  </tr>
+                  <tr>
+                    <td>FPS @ 960&times;720 (&uarr;)</td>
+                    <td>Speed</td>
+                    <td class="num">546.8 / 564.2</td>
+                    <td class="num">&mdash;</td>
+                    <td class="num">461.2 / 458.4</td>
+                    <td class="num">1/15</td>
+                    <td class="num">&mdash;</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td>Chamfer-L1 (cm &darr;)</td>
+                    <td>Surface</td>
+                    <td class="num">13.18 / 5.34</td>
+                    <td class="num">9.40 / 4.46</td>
+                    <td class="num win-txt">9.09 / 4.07</td>
+                    <td class="num win-txt">12/15</td>
+                    <td class="num win-txt">11/15</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td>Accuracy (cm &darr;)</td>
+                    <td>Surface</td>
+                    <td class="num">13.87 / 4.28</td>
+                    <td class="num">12.13 / 4.84</td>
+                    <td class="num win-txt">11.14 / 4.64</td>
+                    <td class="num">8/15</td>
+                    <td class="num win-txt">12/15</td>
+                  </tr>
+                  <tr>
+                    <td>Completeness (cm &darr;)</td>
+                    <td>Surface</td>
+                    <td class="num">12.50 / 4.31</td>
+                    <td class="num">6.68 / 3.07</td>
+                    <td class="num win-txt">7.03 / 3.04</td>
+                    <td class="num win-txt">15/15</td>
+                    <td class="num win-txt">11/15</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td>F-Score @ 1 cm (&uarr;)</td>
+                    <td>Fine Surface</td>
+                    <td class="num">19.6% / 19.1%</td>
+                    <td class="num">17.0% / 17.9%</td>
+                    <td class="num win-txt">20.1% / 20.2%</td>
+                    <td class="num">8/15</td>
+                    <td class="num win-txt">11/15</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td>F-Score @ 2 cm (&uarr;)</td>
+                    <td>Fine Surface</td>
+                    <td class="num">49.4% / 49.8%</td>
+                    <td class="num">46.6% / 50.2%</td>
+                    <td class="num win-txt">52.5% / 55.7%</td>
+                    <td class="num win-txt">11/15</td>
+                    <td class="num win-txt">13/15</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td>F-Score @ 5 cm (&uarr;)</td>
+                    <td>Fine Surface</td>
+                    <td class="num">75.5% / 78.9%</td>
+                    <td class="num">76.0% / 80.0%</td>
+                    <td class="num win-txt">79.3% / 83.0%</td>
+                    <td class="num win-txt">12/15</td>
+                    <td class="num win-txt">14/15</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td>Normal Consistency (&uarr;)</td>
+                    <td>Surface</td>
+                    <td class="num">0.825 / 0.836</td>
+                    <td class="num">0.821 / 0.835</td>
+                    <td class="num win-txt">0.847 / 0.859</td>
+                    <td class="num win-txt">14/15</td>
+                    <td class="num win-txt">15/15</td>
+                  </tr>
+                  <tr>
+                    <td>Floor Roughness RMS (cm &darr;)</td>
+                    <td>Floor</td>
+                    <td class="num">1.50 / 1.40</td>
+                    <td class="num win-txt">1.36 / 1.26</td>
+                    <td class="num">1.38 / 1.27</td>
+                    <td class="num">10/15</td>
+                    <td class="num">10/15</td>
+                  </tr>
+                  <tr>
+                    <td>Traversable IoU (&uarr;)</td>
+                    <td>Nav</td>
+                    <td class="num">0.750 / 0.794</td>
+                    <td class="num win-txt">0.785 / 0.810</td>
+                    <td class="num">0.772 / 0.807</td>
+                    <td class="num">10/15</td>
+                    <td class="num">5/15</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td>Floor Hole Area (m&sup2; &darr;)</td>
+                    <td>Blind Spot</td>
+                    <td class="num">3.71 / 0.33</td>
+                    <td class="num">1.82 / 0.11</td>
+                    <td class="num win-txt">1.78 / 0.15</td>
+                    <td class="num win-txt">14/15</td>
+                    <td class="num">3/15</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td>Geodesic Disconnected (&darr;)</td>
+                    <td>Pathing</td>
+                    <td class="num">15.3% / 6.9%</td>
+                    <td class="num">10.8% / 6.7%</td>
+                    <td class="num win-txt">9.8% / 5.3%</td>
+                    <td class="num win-txt">12/15 (1t)</td>
+                    <td class="num win-txt">15/15</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="stage-caption">Format: Mean / Median across all 15 ScanNet++ val15 scenes (1M surface samples, 900 geodesic pairs/scene). Sticky first column scrolls horizontally on mobile.</p>
+          </div>
+
+          <!-- Table 2: All 15 Scenes Breakdown -->
+          <div id="tblVal15Scenes" class="table-panel">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Scene ID</th>
+                    <th>Role</th>
+                    <th class="num">LPIPS (Base &rarr; HD3) &darr;</th>
+                    <th class="num">PSNR (HD3) &uarr;</th>
+                    <th class="num">Chamfer L1 (Base / Ref &rarr; HD3) &darr;</th>
+                    <th class="num">F@2cm (Base &rarr; HD3) &uarr;</th>
+                    <th class="num">NC (Base / Ref &rarr; HD3) &uarr;</th>
+                    <th class="num">Disc % (Base / Ref &rarr; HD3) &darr;</th>
+                    <th class="num">Floor Hole (m&sup2;) &darr;</th>
+                    <th class="num">FPS @ 960p &uarr;</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>c5439f4607</code></td>
+                    <td><span class="tag-sm good">Good</span></td>
+                    <td class="num">0.165 &rarr; <span class="win-txt">0.115</span></td>
+                    <td class="num">26.29</td>
+                    <td class="num">4.38 / 3.32 &rarr; <span class="win-txt">3.06</span></td>
+                    <td class="num">38.1% &rarr; <span class="win-txt">60.4%</span></td>
+                    <td class="num">0.795 / 0.807 &rarr; <span class="win-txt">0.817</span></td>
+                    <td class="num">2.6 / 2.4 &rarr; <span class="win-txt">1.8%</span></td>
+                    <td class="num win-txt">0.01</td>
+                    <td class="num">515.6</td>
+                  </tr>
+                  <tr>
+                    <td><code>5f99900f09</code></td>
+                    <td><span class="tag-sm good">Good</span></td>
+                    <td class="num">0.225 &rarr; <span class="win-txt">0.189</span></td>
+                    <td class="num">23.79</td>
+                    <td class="num">4.46 / 3.78 &rarr; <span class="win-txt">3.27</span></td>
+                    <td class="num">64.2% &rarr; 57.2%</td>
+                    <td class="num">0.885 / 0.869 &rarr; <span class="win-txt">0.896</span></td>
+                    <td class="num">3.3 / 4.3 &rarr; 3.6%</td>
+                    <td class="num win-txt">0.12</td>
+                    <td class="num">451.2</td>
+                  </tr>
+                  <tr>
+                    <td><code>9071e139d9</code></td>
+                    <td><span class="tag-sm good">Good</span></td>
+                    <td class="num">0.144 &rarr; <span class="win-txt">0.122</span></td>
+                    <td class="num">24.27</td>
+                    <td class="num">7.82 / 4.46 &rarr; <span class="win-txt">4.07</span></td>
+                    <td class="num">56.7% &rarr; <span class="win-txt">60.3%</span></td>
+                    <td class="num">0.849 / 0.849 &rarr; <span class="win-txt">0.863</span></td>
+                    <td class="num">1.7 / 1.7 &rarr; <span class="win-txt">1.3%</span></td>
+                    <td class="num win-txt">0.01</td>
+                    <td class="num">368.6</td>
+                  </tr>
+                  <tr>
+                    <td><code>09c1414f1b</code></td>
+                    <td><span class="tag-sm hard">Fix</span></td>
+                    <td class="num">0.224 &rarr; <span class="win-txt">0.191</span></td>
+                    <td class="num">23.12</td>
+                    <td class="num">5.14 / 4.16 &rarr; <span class="win-txt">3.81</span></td>
+                    <td class="num">49.8% &rarr; <span class="win-txt">57.1%</span></td>
+                    <td class="num">0.849 / 0.835 &rarr; <span class="win-txt">0.863</span></td>
+                    <td class="num">7.0 / 6.7 &rarr; <span class="win-txt">5.6%</span></td>
+                    <td class="num">1.03</td>
+                    <td class="num">431.5</td>
+                  </tr>
+                  <tr>
+                    <td><code>578511c8a9</code></td>
+                    <td><span class="tag-sm hard">Glass</span></td>
+                    <td class="num">0.249 &rarr; <span class="win-txt">0.196</span></td>
+                    <td class="num">23.96</td>
+                    <td class="num">7.69 / 4.74 &rarr; <span class="win-txt">4.17</span></td>
+                    <td class="num">35.2% &rarr; <span class="win-txt">35.5%</span></td>
+                    <td class="num">0.814 / 0.813 &rarr; <span class="win-txt">0.859</span></td>
+                    <td class="num">11.8 / 4.7 &rarr; <span class="win-txt">4.0%</span></td>
+                    <td class="num win-txt">0.28</td>
+                    <td class="num">506.3</td>
+                  </tr>
+                  <tr>
+                    <td><code>ac48a9b736</code></td>
+                    <td><span class="tag-sm hard">0-View</span></td>
+                    <td class="num">0.266 &rarr; <span class="win-txt">0.249</span></td>
+                    <td class="num">20.81</td>
+                    <td class="num">23.96 / 10.59 &rarr; 11.15</td>
+                    <td class="num">39.8% &rarr; 38.6%</td>
+                    <td class="num">0.781 / 0.769 &rarr; <span class="win-txt">0.803</span></td>
+                    <td class="num">72.3 / 32.8 &rarr; <span class="win-txt">29.1%</span></td>
+                    <td class="num win-txt">16.70</td>
+                    <td class="num">500.8</td>
+                  </tr>
+                  <tr>
+                    <td><code>1ada7a0617</code></td>
+                    <td><span class="tag-sm">Val</span></td>
+                    <td class="num">0.291 &rarr; <span class="win-txt">0.247</span></td>
+                    <td class="num">21.34</td>
+                    <td class="num">2.97 / 2.63 &rarr; <span class="win-txt">2.34</span></td>
+                    <td class="num">59.8% &rarr; <span class="win-txt">68.4%</span></td>
+                    <td class="num">0.900 / 0.878 &rarr; <span class="win-txt">0.907</span></td>
+                    <td class="num">6.9 / 7.9 &rarr; <span class="win-txt">6.3%</span></td>
+                    <td class="num">0.11</td>
+                    <td class="num">626.8</td>
+                  </tr>
+                  <tr>
+                    <td><code>21d970d8de</code></td>
+                    <td><span class="tag-sm">Val</span></td>
+                    <td class="num">0.244 &rarr; <span class="win-txt">0.193</span></td>
+                    <td class="num">23.77</td>
+                    <td class="num">4.29 / 3.79 &rarr; <span class="win-txt">3.63</span></td>
+                    <td class="num">53.0% &rarr; 52.4%</td>
+                    <td class="num">0.820 / 0.809 &rarr; <span class="win-txt">0.841</span></td>
+                    <td class="num">6.9 / 4.8 &rarr; <span class="win-txt">4.0%</span></td>
+                    <td class="num win-txt">0.08</td>
+                    <td class="num">458.4</td>
+                  </tr>
+                  <tr>
+                    <td><code>27dd4da69e</code></td>
+                    <td><span class="tag-sm">Val</span></td>
+                    <td class="num">0.291 &rarr; 0.303</td>
+                    <td class="num">20.78</td>
+                    <td class="num">41.46 / 25.17 &rarr; 28.26</td>
+                    <td class="num">47.5% &rarr; 40.6%</td>
+                    <td class="num">0.880 / 0.869 &rarr; 0.878</td>
+                    <td class="num">53.7 / 38.8 &rarr; <span class="win-txt">38.2%</span></td>
+                    <td class="num">6.06</td>
+                    <td class="num">353.5</td>
+                  </tr>
+                  <tr>
+                    <td><code>3db0a1c8f3</code></td>
+                    <td><span class="tag-sm">Val</span></td>
+                    <td class="num">0.284 &rarr; <span class="win-txt">0.241</span></td>
+                    <td class="num">22.83</td>
+                    <td class="num">6.42 / 6.78 &rarr; 7.08</td>
+                    <td class="num">51.6% &rarr; <span class="win-txt">54.9%</span></td>
+                    <td class="num">0.838 / 0.836 &rarr; <span class="win-txt">0.855</span></td>
+                    <td class="num">17.0 / 17.2 &rarr; <span class="win-txt">16.7%</span></td>
+                    <td class="num">1.55</td>
+                    <td class="num">640.3</td>
+                  </tr>
+                  <tr>
+                    <td><code>5942004064</code></td>
+                    <td><span class="tag-sm">Val</span></td>
+                    <td class="num">0.296 &rarr; <span class="win-txt">0.267</span></td>
+                    <td class="num">21.52</td>
+                    <td class="num">2.29 / 3.60 &rarr; 2.88</td>
+                    <td class="num">69.7% &rarr; <span class="win-txt">72.8%</span></td>
+                    <td class="num">0.871 / 0.873 &rarr; <span class="win-txt">0.883</span></td>
+                    <td class="num">14.4 / 14.8 &rarr; 14.6%</td>
+                    <td class="num">0.15</td>
+                    <td class="num">516.8</td>
+                  </tr>
+                  <tr>
+                    <td><code>7831862f02</code></td>
+                    <td><span class="tag-sm">Val</span></td>
+                    <td class="num">0.296 &rarr; <span class="win-txt">0.265</span></td>
+                    <td class="num">22.10</td>
+                    <td class="num">10.59 / 10.63 &rarr; <span class="win-txt">9.01</span></td>
+                    <td class="num">49.1% &rarr; <span class="win-txt">55.7%</span></td>
+                    <td class="num">0.836 / 0.840 &rarr; <span class="win-txt">0.877</span></td>
+                    <td class="num">5.1 / 5.8 &rarr; <span class="win-txt">4.8%</span></td>
+                    <td class="num">0.28</td>
+                    <td class="num">248.0</td>
+                  </tr>
+                  <tr>
+                    <td><code>99fa5c25e1</code></td>
+                    <td><span class="tag-sm">Val</span></td>
+                    <td class="num">0.245 &rarr; <span class="win-txt">0.213</span></td>
+                    <td class="num">22.11</td>
+                    <td class="num">67.97 / 46.36 &rarr; <span class="win-txt">42.54</span></td>
+                    <td class="num">22.0% &rarr; <span class="win-txt">24.2%</span></td>
+                    <td class="num">0.650 / 0.638 &rarr; <span class="win-txt">0.672</span></td>
+                    <td class="num">17.1 / 10.7 &rarr; <span class="win-txt">9.2%</span></td>
+                    <td class="num win-txt">0.16</td>
+                    <td class="num">375.8</td>
+                  </tr>
+                  <tr>
+                    <td><code>a8bf42d646</code></td>
+                    <td><span class="tag-sm">Val</span></td>
+                    <td class="num">0.253 &rarr; <span class="win-txt">0.203</span></td>
+                    <td class="num">22.10</td>
+                    <td class="num">2.95 / 7.11 &rarr; 6.96</td>
+                    <td class="num">65.9% &rarr; <span class="win-txt">66.8%</span></td>
+                    <td class="num">0.827 / 0.823 &rarr; <span class="win-txt">0.837</span></td>
+                    <td class="num">4.8 / 3.2 &rarr; <span class="win-txt">2.9%</span></td>
+                    <td class="num win-txt">0.08</td>
+                    <td class="num">404.2</td>
+                  </tr>
+                  <tr>
+                    <td><code>bde1e479ad</code></td>
+                    <td><span class="tag-sm">Val</span></td>
+                    <td class="num">0.256 &rarr; <span class="win-txt">0.206</span></td>
+                    <td class="num">23.24</td>
+                    <td class="num">5.34 / 3.95 &rarr; 4.07</td>
+                    <td class="num">38.5% &rarr; 42.7%</td>
+                    <td class="num">0.782 / 0.816 &rarr; <span class="win-txt">0.846</span></td>
+                    <td class="num">5.3 / 6.7 &rarr; <span class="win-txt">5.3%</span></td>
+                    <td class="num win-txt">0.03</td>
+                    <td class="num">520.8</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="stage-caption">Pure-SOTA appearance upper bound check on 09c1414f1b / 578511c8a9 / ac48a9b736: HD3 beats pure_sota PSNR on all 3 (23.12 vs 23.05, 23.96 vs 23.55, 20.81 vs 20.56 dB).</p>
+          </div>
+
+          <!-- Table 3: Paired PhysX & Isaac Lab E2E -->
+          <div id="tblIsaacE2E" class="table-panel">
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Benchmark / Scene</th>
+                    <th>Method Variant</th>
+                    <th class="num">Run SR / P2 Score</th>
+                    <th class="num">Plan SR</th>
+                    <th class="num">Falls / Invalid</th>
+                    <th class="num">Notes / Attribution</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>6-Hard-Scene Probe (240 eps)</td>
+                    <td><code>baseline_da3</code></td>
+                    <td class="num">73.3% (176/240)</td>
+                    <td class="num">88.8%</td>
+                    <td class="num">16 / 44</td>
+                    <td>Baseline without OmniGeoNet blind-spot completion</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td>6-Hard-Scene Probe (240 eps)</td>
+                    <td><code>refined_da3_complete</code></td>
+                    <td class="num win-txt">92.1% (221/240)</td>
+                    <td class="num win-txt">91.3%</td>
+                    <td class="num win-txt">1 / 14</td>
+                    <td>OmniGeoNet G2 completion cuts falls by 16&times;</td>
+                  </tr>
+                  <tr>
+                    <td>Extreme <code>ac48a9b736</code> (40 eps)</td>
+                    <td><code>baseline_da3</code></td>
+                    <td class="num">20.0% (8/40)</td>
+                    <td class="num">70.0%</td>
+                    <td class="num">10 / 22</td>
+                    <td>Massive 39.76 m&sup2; unobserved floor holes</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td>Extreme <code>ac48a9b736</code> (40 eps)</td>
+                    <td><code>simsplat_hd</code> v3</td>
+                    <td class="num win-txt">80.0% (32/40)</td>
+                    <td class="num win-txt">87.5%</td>
+                    <td class="num">1 / 6</td>
+                    <td>6 invalid:hole, 1 fall:step (RefComp: 85.0% run / 0 falls)</td>
+                  </tr>
+                  <tr>
+                    <td>Hard/Glass <code>578511c8a9</code> (40 eps)</td>
+                    <td><code>refined_da3_complete</code> / <code>hd</code> v3</td>
+                    <td class="num">97.5% / 75.0%</td>
+                    <td class="num">95.0% / 85.0%</td>
+                    <td class="num">1/0 vs 6/3</td>
+                    <td>Sharp 1.0 cm obstacle corners add 4 fall:obstacle in blind torso nav</td>
+                  </tr>
+                  <tr>
+                    <td>v0.1 14-Scene Paired P2</td>
+                    <td><code>simsplat_da3</code> vs <code>tsdf_da3</code></td>
+                    <td class="num win-txt">37.43 vs 32.36 /40</td>
+                    <td class="num">&mdash;</td>
+                    <td class="num">Wilcoxon p=0.018</td>
+                    <td>14 matched ScanNet++ scenes (+5.07 episodes mean diff)</td>
+                  </tr>
+                  <tr>
+                    <td>Zero-Shot P3 Transfer (6&times;40)</td>
+                    <td><code>simsplat_pda</code> / <code>da3</code></td>
+                    <td class="num win-txt">86.2% / 85.0%</td>
+                    <td class="num">&mdash;</td>
+                    <td class="num">&mdash;</td>
+                    <td>vs Oracle GT 38.50/40 · tsdf_da3 14.83/40</td>
+                  </tr>
+                  <tr>
+                    <td>MuSHRoom <code>honka</code> / <code>classroom</code></td>
+                    <td>Zero-Tuning iPhone LiDAR</td>
+                    <td class="num win-txt">40/40 · 36/40 P2</td>
+                    <td class="num">&mdash;</td>
+                    <td class="num">27/40 · 31/40 P3</td>
+                    <td>Live 1,461 / 1,560 FPS without retuning</td>
+                  </tr>
+                  <tr class="row-highlight">
+                    <td>Live Isaac Lab Visual PPO</td>
+                    <td>16 Envs (<code>5f99900f09</code>) / 4 (<code>honka</code>)</td>
+                    <td class="num win-txt">559.31 / 579.09 FPS</td>
+                    <td class="num">&mdash;</td>
+                    <td class="num">Zero Falls</td>
+                    <td>50.39 steps/s (90.1% of height_scan ceiling); 64/64 resume eval</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="stage-caption">Exact outputs aggregated from <code>results/hd_isaac_summary.json</code>, <code>results/hard6_isaac_summary.json</code>, and <code>results/isaaclab_e2e_test.json</code>.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BibTeX -->
+    <section id="bibtex" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow blue">Cite</span>
+          <h2>BibTeX</h2>
+        </div>
+        <div class="bib-copy-row">
+          <button id="copyBibBtn" class="btn" type="button">Copy BibTeX</button>
+        </div>
+        <pre id="bibText" class="bib-box">@misc{simsplat2026,
+  title  = {SimSplat: Decoupled Volumetric Free-Space Carving, Semantic Blind-Spot Completion, and Fine-Scale 3D Gaussian Splatting for Real-to-Sim Humanoid RL},
   author = {SimSplat Contributors},
   year   = {2026},
   url    = {https://github.com/justforfun0906/SimSplat},
   note   = {Project Page: https://justforfun0906.github.io/SimSplat/}
 }</pre>
       </div>
-    </div>
-  </section>
+    </section>
+  </main>
 
-  <footer>
+  <footer class="footer">
     <div class="container">
-      <p><strong>SimSplat</strong> · Built for Fast, Physically Faithful Real-to-Sim Humanoid Reinforcement Learning · <a href="https://github.com/justforfun0906/SimSplat" target="_blank" rel="noopener">GitHub Repository</a></p>
+      <p style="margin:0;">
+        <strong>SimSplat v0.2</strong> &mdash;
+        <a href="https://github.com/justforfun0906/SimSplat" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+        &nbsp;&middot;&nbsp;
+        <a href="https://github.com/justforfun0906/SimSplat/blob/main/docs/reports/step7_simsplat_hd_v3_val15.md" target="_blank" rel="noopener noreferrer">Step 7 val15 Technical Report</a>
+        &nbsp;&middot;&nbsp;
+        Released under the MIT License
+      </p>
     </div>
   </footer>
 
-  <div id="img-modal" class="modal panel-hidden" role="dialog" aria-modal="true">
-    <button id="img-modal-close" class="modal-close" aria-label="Close image preview">&times;</button>
-    <img id="img-modal-target" src="" alt="Enlarged figure preview" />
+  <!-- Accessible Image Lightbox Modal -->
+  <div id="lightbox" class="modal" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+    <div class="modal-inner">
+      <div class="modal-toolbar">
+        <span id="lightboxTitle" style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">High-Resolution View</span>
+        <div class="modal-actions">
+          <button id="lightboxZoomBtn" class="modal-btn" type="button">1:1 Zoom</button>
+          <button id="lightboxClose" class="modal-btn" type="button" aria-label="Close modal">Close (Esc)</button>
+        </div>
+      </div>
+      <div class="modal-img-scroll">
+        <img id="lightboxImg" src="" alt="Expanded figure view" />
+      </div>
+    </div>
   </div>
 
   <script src="app.js"></script>
