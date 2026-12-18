@@ -1,0 +1,84 @@
+{
+  "id": "classroom_omega",
+  "scene": "mushroom_classroom",
+  "scene_zh": "教室",
+  "dataset": "MuSHRoom",
+  "method": "OMeGa",
+  "repair_name": "深度修復",
+  "before_label": "raw",
+  "after_label": "raw_d1523",
+  "primary_error": "下沉／鬼影層",
+  "error_tag": "地板高度錯誤",
+  "pairs": [
+    18,
+    0,
+    19
+  ],
+  "hero_pair": 18,
+  "splat_note": "OMeGa PSNR 24.90 dB（高密實物 3DGS，依官方 ICP 對齊）",
+  "psnr_db": 24.9,
+  "ssim": 0.817,
+  "lpips": 0.227,
+  "splats_written": 1500000,
+  "splats_pruned": 6094,
+  "mesh_bounds": [
+    [
+      -4.879954322234353,
+      -5.113394954144105,
+      -0.15534397589909757
+    ],
+    [
+      5.359970103415042,
+      4.180349707603455,
+      2.003948211669922
+    ]
+  ],
+  "floor_area_m2": 62.0,
+  "summary_zh": "教室場景具備高畫質 OMeGa 重建（PSNR 24.90 dB），但原始網格地板高度誤差達 12.23 cm，導致機器人僅 3/40 成功；經深度修復重鋪地板後提升至 32/40（誤差降至 0.92 cm）。",
+  "error_detail_zh": "原始網格存在下沉與鬼影層干擾；深度修復使地板高度 P95 誤差由 12.23 cm 降至 0.92 cm。",
+  "metrics": {
+    "gt_success": 38,
+    "gt_total": 40,
+    "before": {
+      "success": 3,
+      "total": 40,
+      "fall": 20,
+      "timeout": 7,
+      "invalid": 10,
+      "geodesic_disconnected_rate": 0.4678,
+      "false_occupied_ratio": 0.0372,
+      "floor_hole_area_m2": 0.245,
+      "floor_height_err_p95_cm": 12.23,
+      "traversable_iou": 0.396,
+      "causes": {
+        "fall:step": 8,
+        "fall:raised": 11,
+        "timeout:raised": 2,
+        "invalid:raised": 9,
+        "timeout:step": 3,
+        "fall:obstacle": 1,
+        "invalid:hole": 1,
+        "timeout:obstacle": 2
+      }
+    },
+    "after": {
+      "success": 32,
+      "total": 40,
+      "fall": 1,
+      "timeout": 4,
+      "invalid": 3,
+      "geodesic_disconnected_rate": 0.3967,
+      "false_occupied_ratio": 0.0096,
+      "floor_hole_area_m2": 0.088,
+      "floor_height_err_p95_cm": 0.92,
+      "traversable_iou": 0.634,
+      "causes": {
+        "timeout:obstacle": 3,
+        "invalid:raised": 1,
+        "invalid:obstacle": 2,
+        "fall:obstacle": 1,
+        "timeout:none": 1
+      }
+    }
+  }
+}

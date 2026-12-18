@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>機器人為什麼走不過去？— 修復前後 3D 對比與機器人導航 Demo</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/",
+        "@sparkjsdev/spark": "./vendor/spark.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#inspector">
+        <span>機器人為什麼走不過去？</span>
+        <span class="brand-pill">修復前後互動 Demo</span>
+      </a>
+      <button id="navToggle" class="nav-toggle" type="button" aria-label="切換選單" aria-expanded="false" aria-controls="navMenu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+      <nav id="navMenu" class="nav-links" aria-label="主導覽列">
+        <a href="#inspector">3D 互動檢視</a>
+        <a href="#rollouts">機器人實錄影片</a>
+        <a href="#geometry-results">幾何指標對比</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Interactive 3D Comparison & Live G1 Rollout Inspector -->
+    <section id="inspector" class="section">
+      <div class="container">
+        <div id="caseStrip" class="case-strip" role="listbox" aria-label="案例選擇"></div>
+
+        <div id="studioShell" class="studio-shell">
+          <div class="toolbar">
+            <!-- Modality -->
+            <div class="ctrl-group">
+              <span class="ctrl-label">模態</span>
+              <div id="modalitySeg" class="seg" role="tablist" aria-label="觀察模態切換">
+                <button type="button" data-modality="3dgs" title="快速鍵 1">3DGS</button>
+                <button type="button" data-modality="normal" title="快速鍵 2">Normal</button>
+                <button type="button" data-modality="mesh" class="active" title="快速鍵 3">Mesh</button>
+              </div>
+              <div id="meshSubGroup" class="ctrl-group">
+                <div id="meshSubSeg" class="seg" aria-label="Mesh 著色模式">
+                  <button type="button" data-sub="error" class="active">錯誤歸因</button>
+                  <button type="button" data-sub="rgb">實景著色</button>
+                  <button type="button" data-sub="wire">線框</button>
+                </div>
+              </div>
+              <div id="splatSubGroup" class="ctrl-group" style="display:none">
+                <label class="studio-check">
+                  <input type="checkbox" id="xrayToggle" />
+                  <span>誤差透視</span>
+                </label>
+                <span id="splatSourceNote" class="splat-note"></span>
+              </div>
+            </div>
+
+            <!-- Layout -->
+            <div class="ctrl-group">
+              <span class="ctrl-label">對比</span>
+              <div id="layoutSeg" class="seg" aria-label="比較視窗模式">
+                <button type="button" data-layout="split" class="active">並排</button>
+                <button type="button" data-layout="wipe">捲簾</button>
+                <button type="button" data-layout="single">單視窗</button>
+              </div>
+              <div id="singleTargetGroup" class="ctrl-group" style="display:none">
+                <div id="singleTargetSeg" class="seg" aria-label="單視窗顯示對象">
+                  <button type="button" data-target="before" class="active">修復前</button>
+                  <button type="button" data-target="after">修復後</button>
+                  <button type="button" data-target="gt">真值 GT</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Camera & Clipping -->
+            <div class="ctrl-group">
+              <span class="ctrl-label">視角</span>
+              <div id="camSeg" class="seg" aria-label="視角預設">
+                <button type="button" data-cam="orbit" class="active">軌道</button>
+                <button type="button" data-cam="interior">室內</button>
+                <button type="button" data-cam="focusError">失敗點</button>
+                <button type="button" data-cam="follow">跟隨</button>
+                <button type="button" data-cam="top">俯視</button>
+                <button type="button" data-cam="eye">第一人稱</button>
+              </div>
+              <label class="clip-box" title="剖開天花板高度以便俯視內部">
+                <span>剖面</span>
+                <input id="clipSlider" type="range" min="0.8" max="2.4" step="0.05" value="1.9" />
+                <span id="clipValue">1.90m</span>
+              </label>
+              <button id="resetCamBtn" class="studio-btn" type="button" title="快速鍵 R">重置</button>
+              <button id="fullscreenBtn" class="studio-btn" type="button">全螢幕</button>
+            </div>
+          </div>
+
+          <!-- Dual WebGL Stage -->
+          <div id="stageContainer" class="stage-container layout-split">
+            <div id="paneLeft" class="pane pane-left">
+              <div id="badgeLeft" class="pane-badge"><span class="dot-fail"></span>修復前</div>
+              <div id="statusLeft" class="pane-status">● 載入中</div>
+            </div>
+            <div id="paneRight" class="pane pane-right">
+              <div id="badgeRight" class="pane-badge"><span class="dot-good"></span>修復後</div>
+              <div id="statusRight" class="pane-status">● 載入中</div>
+            </div>
+
+            <div id="wipeHandle" class="wipe-handle" aria-label="拖曳比較修復前後">
+              <div class="wipe-knob">⇄</div>
+            </div>
+
+            <div id="stageLegend" class="stage-legend">
+              <span class="leg-item"><span class="swatch" style="background:#3373f2"></span>破洞</span>
+              <span class="leg-item"><span class="swatch" style="background:#fa941a"></span>鬼影／高度錯誤</span>
+              <span class="leg-item"><span class="swatch" style="background:#e62626"></span>漂浮碎片</span>
+              <span class="leg-item"><span class="swatch" style="background:#94a3b8"></span>規劃路徑</span>
+            </div>
+
+            <div id="stageLoading" class="stage-loading">
+              <div class="loading-box">
+                <div id="loadText">初始化 3D 檢視器…</div>
+                <progress id="loadBar" max="1" value="0"></progress>
+              </div>
+            </div>
+          </div>
+
+          <!-- Playback Timeline Bar -->
+          <div class="playback-bar">
+            <div class="ctrl-group">
+              <select id="episodeSelect" class="studio-select" aria-label="選擇對比路線"></select>
+              <button id="playBtn" class="studio-btn active" type="button" title="空白鍵播放/暫停">暫停</button>
+              <button id="replayBtn" class="studio-btn" type="button">重播</button>
+            </div>
+
+            <div class="scrub-wrap">
+              <div class="scrub-track">
+                <span id="pinFail" class="event-pin pin-fail" title="修復前失敗時間點"></span>
+                <span id="pinGood" class="event-pin pin-good" title="修復後抵達終點時間點"></span>
+                <input id="scrubSlider" type="range" min="0" max="10" step="0.05" value="0" aria-label="時間軸進度" />
+              </div>
+              <span id="timeReadout" class="time-readout">0.0 / 10.0 s</span>
+            </div>
+
+            <div class="ctrl-group">
+              <select id="speedSelect" class="studio-select" aria-label="播放速度">
+                <option value="0.5">0.5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+              </select>
+              <label class="studio-check"><input type="checkbox" id="showRobotCheck" checked />機器人</label>
+              <label class="studio-check"><input type="checkbox" id="showMarkersCheck" checked />路徑</label>
+            </div>
+          </div>
+        </div>
+
+        <div id="diagMetrics" class="diag-metrics"></div>
+      </div>
+    </section>
+
+    <!-- Recorded Isaac Sim RTX Robotic Rollouts -->
+    <section id="rollouts" class="section section-alt">
+      <div class="container">
+        <div class="rollout-head">
+          <h2>NVIDIA Isaac Sim 機器人導航實錄（修復前失敗 vs 修復後成功）</h2>
+        </div>
+
+        <div class="video-stage-card">
+          <div id="videoTabs" class="tab-strip" role="tablist" aria-label="導航實錄案例切換"></div>
+          <div class="video-wrap">
+            <video id="rolloutVideo" controls autoplay muted loop playsinline preload="metadata" poster="assets/posters/classroom_omega.jpg">
+              <source src="assets/videos/classroom_omega.mp4" type="video/mp4" />
+            </video>
+          </div>
+          <div class="video-foot">
+            <p id="videoCaption" class="video-cap"></p>
+            <button id="jumpTo3DBtn" type="button" class="btn jump-btn">
+              在上方 3D 檢視器載入此場景 ↗
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Geometry Metrics Comparison Table -->
+    <section id="geometry-results" class="section">
+      <div class="container">
+        <div class="results-head">
+          <h2>修復前後之幾何品質指標對比（Chamfer Distance 與 F1-Score）</h2>
+          <p class="results-sub">
+            同場景配對評測（ScanNet++，100 萬點面積加權採樣；Chamfer-L1 越低越好，F1-Score@5cm 越高越好）。
+          </p>
+        </div>
+
+        <div class="metrics-table-card">
+          <div class="table-scroll">
+            <table class="metrics-table">
+              <thead>
+                <tr>
+                  <th class="col-left">重建方法（配對場景數）</th>
+                  <th class="col-left">處理階段</th>
+                  <th>Chamfer-L1 (cm)</th>
+                  <th>變化量</th>
+                  <th>Accuracy (cm)</th>
+                  <th>Completeness (cm)</th>
+                  <th>F1-Score@5cm</th>
+                  <th>變化量</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- LiDAR TSDF -->
+                <tr class="group-start">
+                  <td class="col-left method-cell" rowspan="3">LiDAR TSDF<span class="method-n">12 場景</span></td>
+                  <td class="col-left">原始</td>
+                  <td>18.27</td>
+                  <td class="muted">—</td>
+                  <td>22.24</td>
+                  <td>14.31</td>
+                  <td>0.676</td>
+                  <td class="muted">—</td>
+                </tr>
+                <tr class="row-best">
+                  <td class="col-left">MeshLab 清理</td>
+                  <td class="num-best">18.03</td>
+                  <td class="delta-good">-0.24</td>
+                  <td>20.76</td>
+                  <td>15.30</td>
+                  <td class="num-best">0.687</td>
+                  <td class="delta-good">+0.011</td>
+                </tr>
+                <tr>
+                  <td class="col-left">深度修復（PromptDA）</td>
+                  <td>18.29</td>
+                  <td class="muted">+0.01</td>
+                  <td>22.43</td>
+                  <td>14.15</td>
+                  <td>0.682</td>
+                  <td class="delta-good">+0.006</td>
+                </tr>
+
+                <!-- OMeGa -->
+                <tr class="group-start">
+                  <td class="col-left method-cell" rowspan="4">OMeGa<span class="method-n">4 場景</span></td>
+                  <td class="col-left">原始</td>
+                  <td>6.55</td>
+                  <td class="muted">—</td>
+                  <td>5.83</td>
+                  <td>7.28</td>
+                  <td>0.699</td>
+                  <td class="muted">—</td>
+                </tr>
+                <tr class="row-warn">
+                  <td class="col-left">MeshLab 清理</td>
+                  <td>7.81</td>
+                  <td class="delta-bad">+1.25（變差）</td>
+                  <td>6.81</td>
+                  <td>8.80</td>
+                  <td>0.628</td>
+                  <td class="delta-bad">-0.071（變差）</td>
+                </tr>
+                <tr>
+                  <td class="col-left">深度修復</td>
+                  <td>6.54</td>
+                  <td class="delta-good">-0.01</td>
+                  <td>5.95</td>
+                  <td>7.14</td>
+                  <td>0.702</td>
+                  <td class="delta-good">+0.003</td>
+                </tr>
+                <tr class="row-best">
+                  <td class="col-left">深度修復＋大面積補地板</td>
+                  <td class="num-best">6.53</td>
+                  <td class="delta-good">-0.03</td>
+                  <td>5.95</td>
+                  <td>7.11</td>
+                  <td class="num-best">0.703</td>
+                  <td class="delta-good">+0.003</td>
+                </tr>
+
+                <!-- MILo -->
+                <tr class="group-start">
+                  <td class="col-left method-cell" rowspan="4">MILo<span class="method-n">4 場景</span></td>
+                  <td class="col-left">原始</td>
+                  <td>24.16</td>
+                  <td class="muted">—</td>
+                  <td>28.22</td>
+                  <td>20.12</td>
+                  <td>0.355</td>
+                  <td class="muted">—</td>
+                </tr>
+                <tr>
+                  <td class="col-left">MeshLab 清理</td>
+                  <td>24.16</td>
+                  <td class="muted">0.00</td>
+                  <td>28.09</td>
+                  <td>20.25</td>
+                  <td>0.359</td>
+                  <td class="delta-good">+0.004</td>
+                </tr>
+                <tr>
+                  <td class="col-left">深度修復</td>
+                  <td>24.55</td>
+                  <td class="muted">+0.39</td>
+                  <td>29.14</td>
+                  <td>19.96</td>
+                  <td>0.374</td>
+                  <td class="delta-good">+0.019</td>
+                </tr>
+                <tr class="row-best">
+                  <td class="col-left">深度修復＋大面積補地板</td>
+                  <td class="num-best">24.16</td>
+                  <td class="muted">0.00</td>
+                  <td>28.75</td>
+                  <td>19.57</td>
+                  <td class="num-best">0.387</td>
+                  <td class="delta-good">+0.032</td>
+                </tr>
+
+                <!-- TopoSurfel -->
+                <tr class="group-start">
+                  <td class="col-left method-cell" rowspan="4">TopoSurfel<span class="method-n">4 場景</span></td>
+                  <td class="col-left">原始</td>
+                  <td>51.87</td>
+                  <td class="muted">—</td>
+                  <td>22.46</td>
+                  <td>81.27</td>
+                  <td>0.267</td>
+                  <td class="muted">—</td>
+                </tr>
+                <tr>
+                  <td class="col-left">MeshLab 清理</td>
+                  <td>51.90</td>
+                  <td class="muted">+0.03</td>
+                  <td>22.12</td>
+                  <td>81.68</td>
+                  <td>0.270</td>
+                  <td class="delta-good">+0.003</td>
+                </tr>
+                <tr>
+                  <td class="col-left">深度修復</td>
+                  <td>42.70</td>
+                  <td class="delta-good">-9.17</td>
+                  <td>21.89</td>
+                  <td>63.50</td>
+                  <td>0.303</td>
+                  <td class="delta-good">+0.036</td>
+                </tr>
+                <tr class="row-best">
+                  <td class="col-left">深度修復＋大面積補地板</td>
+                  <td class="num-best">34.94</td>
+                  <td class="delta-good">-16.93</td>
+                  <td class="num-best">16.50</td>
+                  <td class="num-best">53.39</td>
+                  <td class="num-best">0.388</td>
+                  <td class="delta-good">+0.121</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="results-notes">
+          <div class="result-note-card">
+            <h3>幾何品質未惡化，缺洞重建大幅改善</h3>
+            <p>
+              TopoSurfel 補齊整片地板後，Chamfer 距離下降 <strong>16.93 cm</strong>、F1-Score 提升 <strong>+0.121</strong>；MILo 的 F1 亦穩定提升 <strong>+0.032</strong>。反觀未參考深度的 MeshLab 清理用於 OMeGa，反而導致 Chamfer 惡化 +1.25 cm、F1 下降 -0.071。
+            </p>
+          </div>
+          <div class="result-note-card">
+            <h3>印證傳統幾何指標對導航錯誤不敏感</h3>
+            <p>
+              OMeGa 經深度修復後機器人導航成功率大幅躍升（6.6 → 31.0 / 40 條），但 Chamfer（6.55 → 6.53 cm）與 F1（0.699 → 0.703）幾乎無變化；由於物理碰撞網格與 3DGS 視覺渲染完全解耦，修復亦不影響視覺畫質。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

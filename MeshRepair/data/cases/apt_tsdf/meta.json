@@ -1,0 +1,76 @@
+{
+  "id": "apt_tsdf",
+  "scene": "3db0a1c8f3",
+  "scene_zh": "公寓",
+  "dataset": "ScanNet++",
+  "method": "LiDAR TSDF",
+  "repair_name": "MeshLab 式清理",
+  "before_label": "tsdf_lidar",
+  "after_label": "tsdf_simple",
+  "primary_error": "漂浮碎片",
+  "error_tag": "漂浮碎片",
+  "pairs": [
+    12,
+    0,
+    3
+  ],
+  "hero_pair": 12,
+  "splat_note": "※ LiDAR TSDF 無原生高斯，此處顯示同場景對齊 OMeGa 3DGS（PSNR 20.35 dB）",
+  "psnr_db": 20.35,
+  "ssim": 0.804,
+  "lpips": 0.305,
+  "splats_written": 1500000,
+  "splats_pruned": 164955,
+  "mesh_bounds": [
+    [
+      0.0010848762467503548,
+      0.04574856162071228,
+      -0.1271803335851935
+    ],
+    [
+      12.337965853945976,
+      8.704078447001802,
+      2.0037567615509033
+    ]
+  ],
+  "floor_area_m2": 40.6,
+  "summary_zh": "LiDAR TSDF 在走廊與房間中央留下大量漂浮碎片（8/40 成功）；對症採用 MeshLab 式「刪除小碎塊」即可清光阻礙，成功率提升至 40/40。",
+  "error_detail_zh": "消融實驗證明「刪除小碎塊」將誤判障礙比例由 5.1% 降至 0.2%。",
+  "metrics": {
+    "gt_success": 39,
+    "gt_total": 40,
+    "before": {
+      "success": 8,
+      "total": 40,
+      "fall": 3,
+      "timeout": 25,
+      "invalid": 4,
+      "geodesic_disconnected_rate": 0.1211,
+      "false_occupied_ratio": 0.0505,
+      "floor_hole_area_m2": 0.163,
+      "floor_height_err_p95_cm": 2.03,
+      "traversable_iou": 0.27,
+      "causes": {
+        "timeout:none": 22,
+        "fall:step": 2,
+        "invalid:obstacle": 4,
+        "fall:obstacle": 1,
+        "timeout:obstacle": 2,
+        "timeout:step": 1
+      }
+    },
+    "after": {
+      "success": 40,
+      "total": 40,
+      "fall": 0,
+      "timeout": 0,
+      "invalid": 0,
+      "geodesic_disconnected_rate": 0.0556,
+      "false_occupied_ratio": 0.0022,
+      "floor_hole_area_m2": 0.173,
+      "floor_height_err_p95_cm": 1.48,
+      "traversable_iou": 0.81,
+      "causes": {}
+    }
+  }
+}

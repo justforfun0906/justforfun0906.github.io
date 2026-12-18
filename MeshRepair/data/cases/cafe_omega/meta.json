@@ -1,0 +1,77 @@
+{
+  "id": "cafe_omega",
+  "scene": "5f99900f09",
+  "scene_zh": "咖啡廳",
+  "dataset": "ScanNet++",
+  "method": "OMeGa",
+  "repair_name": "深度修復",
+  "before_label": "omega",
+  "after_label": "omega_d1523",
+  "primary_error": "鬼影層（地板高度錯誤）",
+  "error_tag": "鬼影層",
+  "pairs": [
+    2,
+    4,
+    5
+  ],
+  "hero_pair": 2,
+  "splat_note": "OMeGa PSNR 21.71 dB（保留 100% 有效精細高斯）",
+  "psnr_db": 21.71,
+  "ssim": 0.81,
+  "lpips": 0.266,
+  "splats_written": 1162206,
+  "splats_pruned": 5303,
+  "mesh_bounds": [
+    [
+      0.0311798844486475,
+      0.04831841907517737,
+      -0.021755050867795944
+    ],
+    [
+      11.099324941635132,
+      5.6476857630367965,
+      2.0079879760742188
+    ]
+  ],
+  "floor_area_m2": 44.7,
+  "summary_zh": "OMeGa 在地板上方 4–35 cm 產生大面積鬼影層，使 Unitree G1 誤踩半空懸浮碰撞面而跌倒；深度修復切除鬼影層並重鋪地板，成功率由 15/40 躍升至 39/40。",
+  "error_detail_zh": "MeshLab 式清理因鬼影層與地面相連而完全無效（6.6→6.1），唯有深度修復能精準切除。",
+  "metrics": {
+    "gt_success": 40,
+    "gt_total": 40,
+    "before": {
+      "success": 15,
+      "total": 40,
+      "fall": 18,
+      "timeout": 1,
+      "invalid": 6,
+      "geodesic_disconnected_rate": 0.1567,
+      "false_occupied_ratio": 0.0124,
+      "floor_hole_area_m2": 0.308,
+      "floor_height_err_p95_cm": 14.24,
+      "traversable_iou": 0.759,
+      "causes": {
+        "fall:raised": 14,
+        "fall:step": 4,
+        "invalid:raised": 5,
+        "timeout:raised": 1,
+        "invalid:hole": 1
+      }
+    },
+    "after": {
+      "success": 39,
+      "total": 40,
+      "fall": 0,
+      "timeout": 0,
+      "invalid": 1,
+      "geodesic_disconnected_rate": 0.1278,
+      "false_occupied_ratio": 0.0001,
+      "floor_hole_area_m2": 0.075,
+      "floor_height_err_p95_cm": 7.4,
+      "traversable_iou": 0.926,
+      "causes": {
+        "invalid:raised": 1
+      }
+    }
+  }
+}

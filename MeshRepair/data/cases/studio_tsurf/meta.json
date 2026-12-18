@@ -1,0 +1,75 @@
+{
+  "id": "studio_tsurf",
+  "scene": "9071e139d9",
+  "scene_zh": "工作室",
+  "dataset": "ScanNet++",
+  "method": "TopoSurfel",
+  "repair_name": "深度修復＋大面積補地板",
+  "before_label": "tsurf",
+  "after_label": "tsurf_dfill",
+  "primary_error": "大面積破洞",
+  "error_tag": "大面積破洞",
+  "pairs": [
+    1,
+    6,
+    5
+  ],
+  "hero_pair": 1,
+  "splat_note": "TopoSurfel 原生拓撲表面高斯點雲（經座標對齊）",
+  "psnr_db": null,
+  "ssim": null,
+  "lpips": null,
+  "splats_written": 1500000,
+  "splats_pruned": 234197,
+  "mesh_bounds": [
+    [
+      0.1043428500973538,
+      0.07666220997191826,
+      -0.013439108415494127
+    ],
+    [
+      10.1292085647583,
+      5.032621383666992,
+      2.0064375400543213
+    ]
+  ],
+  "floor_area_m2": 32.6,
+  "summary_zh": "純影像重建 TopoSurfel 在缺乏紋理的地板區域缺失整片幾何（破洞達 3.05 m²，成功率 0/40）；取消 0.5 m² 上限的「大面積補地板」將成功率提升至 35/40。",
+  "error_detail_zh": "一般深度修復對 TopoSurfel 僅從 0 提升至 8 條；加入大面積補地板後達到 35/40。",
+  "metrics": {
+    "gt_success": 40,
+    "gt_total": 40,
+    "before": {
+      "success": 0,
+      "total": 40,
+      "fall": 12,
+      "timeout": 0,
+      "invalid": 28,
+      "geodesic_disconnected_rate": 0.5778,
+      "false_occupied_ratio": 0.2921,
+      "floor_hole_area_m2": 3.05,
+      "floor_height_err_p95_cm": 10.79,
+      "traversable_iou": 0.09,
+      "causes": {
+        "invalid:hole": 22,
+        "fall:hole": 9,
+        "invalid:raised": 4,
+        "fall:raised": 3,
+        "invalid:obstacle": 2
+      }
+    },
+    "after": {
+      "success": 35,
+      "total": 40,
+      "fall": 0,
+      "timeout": 3,
+      "invalid": 2,
+      "geodesic_disconnected_rate": 0.1878,
+      "false_occupied_ratio": 0.022,
+      "floor_hole_area_m2": 0.085,
+      "floor_height_err_p95_cm": 2.88,
+      "traversable_iou": 0.691,
+      "causes": {}
+    }
+  }
+}

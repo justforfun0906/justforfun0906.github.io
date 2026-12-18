@@ -1,0 +1,77 @@
+{
+  "id": "honka_omega",
+  "scene": "mushroom_honka",
+  "scene_zh": "會議室",
+  "dataset": "MuSHRoom",
+  "method": "OMeGa",
+  "repair_name": "深度修復",
+  "before_label": "raw",
+  "after_label": "raw_d1523",
+  "primary_error": "下沉／起伏地板",
+  "error_tag": "下沉地板",
+  "pairs": [
+    13,
+    10,
+    0
+  ],
+  "hero_pair": 13,
+  "splat_note": "OMeGa PSNR 22.21 dB（依官方 ICP 對齊至真值座標系）",
+  "psnr_db": 22.21,
+  "ssim": 0.793,
+  "lpips": 0.251,
+  "splats_written": 1500000,
+  "splats_pruned": 825,
+  "mesh_bounds": [
+    [
+      -4.063094349110826,
+      -3.3206126918058105,
+      -0.01373487772337127
+    ],
+    [
+      2.2270546111367273,
+      3.944670662267576,
+      2.1932156085968018
+    ]
+  ],
+  "floor_area_m2": 25.2,
+  "summary_zh": "MuSHRoom 會議室原始重建僅 1/40 成功，機器人行走數步即因地板高度落差與下沉區域絆倒；深度修復依獨立深度重鋪平坦地板，達成 40/40 滿分通關。",
+  "error_detail_zh": "地板高度 95% 誤差從 9.11 cm 大幅降至 0.87 cm。",
+  "metrics": {
+    "gt_success": 40,
+    "gt_total": 40,
+    "before": {
+      "success": 1,
+      "total": 40,
+      "fall": 20,
+      "timeout": 3,
+      "invalid": 16,
+      "geodesic_disconnected_rate": 0.1378,
+      "false_occupied_ratio": 0.0047,
+      "floor_hole_area_m2": 0.035,
+      "floor_height_err_p95_cm": 9.11,
+      "traversable_iou": 0.682,
+      "causes": {
+        "fall:raised": 14,
+        "invalid:raised": 13,
+        "fall:step": 3,
+        "timeout:raised": 3,
+        "invalid:step": 2,
+        "fall:obstacle": 3,
+        "invalid:hole": 1
+      }
+    },
+    "after": {
+      "success": 40,
+      "total": 40,
+      "fall": 0,
+      "timeout": 0,
+      "invalid": 0,
+      "geodesic_disconnected_rate": 0.1111,
+      "false_occupied_ratio": 0.0,
+      "floor_hole_area_m2": 0.008,
+      "floor_height_err_p95_cm": 0.87,
+      "traversable_iou": 0.865,
+      "causes": {}
+    }
+  }
+}
